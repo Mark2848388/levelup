@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/user_model.dart';
 import '../services/user_service.dart';
+import 'challenges_screen.dart';
 
 class FriendsScreen extends StatefulWidget {
   final UserModel user;
