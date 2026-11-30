@@ -16,7 +16,7 @@ Future<void> main() async {
     runApp(const ProviderScope(child: MissingConfigApp()));
     return;
   }
-  await Supabase.initialize(url: url, publishableKey: key);
+  await Supabase.initialize(url: url, anonKey: key);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
