@@ -36,6 +36,15 @@ jobs:
             flutter create . --platforms=android
           fi
 
+      - name: Add INTERNET permission to release manifest
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
+          fi
+          echo "--- Manifest check ---"
+          grep -n "INTERNET" "$MANIFEST"
+
       - name: Install dependencies
         run: flutter pub get
 
