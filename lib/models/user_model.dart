@@ -1,62 +1,107 @@
-enum Rank { bronze, silver, gold, platinum, diamond, master, grandmaster }
-
-extension RankExtension on Rank {
-  String get title => switch (this) {
-    Rank.bronze => 'Bronze', Rank.silver => 'Silver', Rank.gold => 'Gold',
-    Rank.platinum => 'Platinum', Rank.diamond => 'Diamond',
-    Rank.master => 'Master', Rank.grandmaster => 'Grandmaster',
-  };
-  String get emoji => switch (this) {
-    Rank.bronze => '🥉', Rank.silver => '🥈', Rank.gold => '🥇',
-    Rank.platinum => '💎', Rank.diamond => '💠', Rank.master => '👑',
-    Rank.grandmaster => '🔥',
-  };
-  static Rank fromLevel(int level) {
-    if (level >= 80) return Rank.grandmaster;
-    if (level >= 60) return Rank.master;
-    if (level >= 45) return Rank.diamond;
-    if (level >= 30) return Rank.platinum;
-    if (level >= 18) return Rank.gold;
-    if (level >= 8) return Rank.silver;
-    return Rank.bronze;
-  }
-}
-
 class UserModel {
-  final String uid, displayName, friendCode;
-  final String? photoUrl;
-  final int level, xp, totalXp, currentStreak, bestStreak;
-  final Rank rank;
-  final Map<String,double> stats;
-  final List<String> friendIds;
-  final DateTime createdAt;
-  final DateTime? lastActiveAt;
+  final String id;
+  final String username;
+  final String? email;
+  final String? avatarUrl;
+  final int level;
+  final int xp;
+  final int xpToNext;
+  final String rank;
+  final int streakDays;
+  final int totalWorkouts;
+  final int totalXp;
+  final bool isOnline;
+  final DateTime? lastActive;
+  final String? country;
+
   const UserModel({
-    required this.uid, required this.displayName, this.friendCode = '',
-    this.photoUrl, this.level = 1, this.xp = 0, this.totalXp = 0,
-    this.rank = Rank.bronze, this.currentStreak = 0, this.bestStreak = 0,
-    this.stats = const {'strength':0,'endurance':0,'discipline':0,'consistency':0,'focus':0},
-    this.friendIds = const [], required this.createdAt, this.lastActiveAt,
+    required this.id,
+    required this.username,
+    this.email,
+    this.avatarUrl,
+    this.level = 1,
+    this.xp = 0,
+    this.xpToNext = 500,
+    this.rank = 'Бронза',
+    this.streakDays = 0,
+    this.totalWorkouts = 0,
+    this.totalXp = 0,
+    this.isOnline = false,
+    this.lastActive,
+    this.country,
   });
-  int get xpToNextLevel => (100 * level * 1.4).round();
-  double get levelProgress => xpToNextLevel == 0 ? 0 : xp / xpToNextLevel;
-  factory UserModel.fromMap(Map<String,dynamic> m) {
-    final statsRaw = (m['stats'] as Map?) ?? {};
+
+  double get progress => xpToNext > 0 ? (xp / xpToNext).clamp(0.0, 1.0) : 0.0;
+
+  UserModel copyWith({
+    String? id,
+    String? username,
+    String? email,
+    String? avatarUrl,
+    int? level,
+    int? xp,
+    int? xpToNext,
+    String? rank,
+    int? streakDays,
+    int? totalWorkouts,
+    int? totalXp,
+    bool? isOnline,
+    DateTime? lastActive,
+    String? country,
+  }) {
     return UserModel(
-      uid: (m['id'] ?? m['uid']).toString(),
-      displayName: (m['display_name'] ?? m['displayName'] ?? 'Player').toString(),
-      friendCode: (m['friend_code'] ?? '').toString(),
-      photoUrl: m['photo_url'] as String?,
-      level: (m['level'] as num?)?.toInt() ?? 1,
-      xp: (m['xp'] as num?)?.toInt() ?? 0,
-      totalXp: ((m['total_xp'] ?? m['totalXp']) as num?)?.toInt() ?? 0,
-      rank: Rank.values.firstWhere((r)=>r.name == (m['rank'] ?? 'bronze'), orElse: ()=>Rank.bronze),
-      currentStreak: (m['current_streak'] as num?)?.toInt() ?? 0,
-      bestStreak: (m['best_streak'] as num?)?.toInt() ?? 0,
-      stats: statsRaw.map((k,v)=>MapEntry(k.toString(), (v as num).toDouble())),
-      friendIds: List<String>.from(m['friend_ids'] ?? []),
-      createdAt: DateTime.tryParse((m['created_at'] ?? '').toString()) ?? DateTime.now(),
-      lastActiveAt: DateTime.tryParse((m['last_active_at'] ?? '').toString()),
+      id: id ?? this.id,
+      username: username ?? this.username,
+      email: email ?? this.email,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      level: level ?? this.level,
+      xp: xp ?? this.xp,
+      xpToNext: xpToNext ?? this.xpToNext,
+      rank: rank ?? this.rank,
+      streakDays: streakDays ?? this.streakDays,
+      totalWorkouts: totalWorkouts ?? this.totalWorkouts,
+      totalXp: totalXp ?? this.totalXp,
+      isOnline: isOnline ?? this.isOnline,
+      lastActive: lastActive ?? this.lastActive,
+      country: country ?? this.country,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'username': username,
+        'email': email,
+        'avatar_url': avatarUrl,
+        'level': level,
+        'xp': xp,
+        'xp_to_next': xpToNext,
+        'rank': rank,
+        'streak_days': streakDays,
+        'total_workouts': totalWorkouts,
+        'total_xp': totalXp,
+        'is_online': isOnline,
+        'last_active': lastActive?.toIso8601String(),
+        'country': country,
+      };
+
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      id: json['id'] as String,
+      username: json['username'] as String? ?? 'User',
+      email: json['email'] as String?,
+      avatarUrl: json['avatar_url'] as String?,
+      level: json['level'] as int? ?? 1,
+      xp: json['xp'] as int? ?? 0,
+      xpToNext: json['xp_to_next'] as int? ?? 500,
+      rank: json['rank'] as String? ?? 'Бронза',
+      streakDays: json['streak_days'] as int? ?? 0,
+      totalWorkouts: json['total_workouts'] as int? ?? 0,
+      totalXp: json['total_xp'] as int? ?? 0,
+      isOnline: json['is_online'] as bool? ?? false,
+      lastActive: json['last_active'] != null
+          ? DateTime.tryParse(json['last_active'] as String)
+          : null,
+      country: json['country'] as String?,
     );
   }
 }

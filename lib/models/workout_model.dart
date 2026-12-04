@@ -1,138 +1,106 @@
-import 'package:uuid/uuid.dart';
-import 'sport_type.dart';
+class WorkoutType {
+  final String id;
+  final String name;
+  final String icon;
+  final int baseXp;
+  final String category; // силовые, кардио, etc.
 
-class ExerciseSet {
-  final double weight;
-  final int reps;
-  final int? rpe;
-  const ExerciseSet({required this.weight, required this.reps, this.rpe});
-  Map<String, dynamic> toMap() => {'weight': weight, 'reps': reps, 'rpe': rpe};
-  factory ExerciseSet.fromMap(Map<String, dynamic> m) => ExerciseSet(
-        weight: (m['weight'] as num).toDouble(),
-        reps: (m['reps'] as num).toInt(),
-        rpe: (m['rpe'] as num?)?.toInt(),
-      );
-}
-
-class WorkoutExercise {
-  final String name, muscleGroup;
-  final List<ExerciseSet> sets;
-  final String? notes;
-  const WorkoutExercise({
+  const WorkoutType({
+    required this.id,
     required this.name,
-    required this.muscleGroup,
-    required this.sets,
-    this.notes,
+    required this.icon,
+    required this.baseXp,
+    required this.category,
   });
-  int get totalReps => sets.fold(0, (s, e) => s + e.reps);
-  double get totalVolume => sets.fold(0.0, (s, e) => s + e.weight * e.reps);
 }
 
 class WorkoutModel {
-  final String id, userId, title;
-  final DateTime date, createdAt;
-  final int durationMinutes, xpEarned, caloriesBurned;
-  final SportType sportType;
-  final List<WorkoutExercise> exercises;
+  final String id;
+  final String userId;
+  final String typeId;
+  final String typeName;
+  final String icon;
+  final int durationMinutes;
+  final int? calories;
+  final double? distanceKm;
+  final String difficulty; // Легко, Средне, Сложно
+  final int xpEarned;
+  final DateTime createdAt;
   final String? notes;
 
   const WorkoutModel({
     required this.id,
     required this.userId,
-    required this.title,
-    required this.date,
+    required this.typeId,
+    required this.typeName,
+    required this.icon,
     required this.durationMinutes,
-    required this.exercises,
+    this.calories,
+    this.distanceKm,
+    this.difficulty = 'Средне',
     required this.xpEarned,
-    required this.caloriesBurned,
-    required this.sportType,
-    this.notes,
     required this.createdAt,
+    this.notes,
   });
 
-  double get totalVolume =>
-      exercises.fold(0.0, (s, e) => s + e.totalVolume);
-  int get totalSets => exercises.fold(0, (s, e) => s + e.sets.length);
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'user_id': userId,
+        'type_id': typeId,
+        'type_name': typeName,
+        'icon': icon,
+        'duration_minutes': durationMinutes,
+        'calories': calories,
+        'distance_km': distanceKm,
+        'difficulty': difficulty,
+        'xp_earned': xpEarned,
+        'created_at': createdAt.toIso8601String(),
+        'notes': notes,
+      };
 
-  static int calculateXp({
-    required int durationMinutes,
-    required int totalSets,
-    required double totalVolume,
-    required SportType sport,
-  }) {
-    final base = durationMinutes * 2 + totalSets * 5 + (totalVolume / 100).round();
-    final intensityBonus = (sport.met * durationMinutes / 10).round();
-    return base + intensityBonus;
-  }
-
-  static WorkoutModel create({
-    required String userId,
-    required String title,
-    required int durationMinutes,
-    required List<WorkoutExercise> exercises,
-    SportType sportType = SportType.strength,
-    double bodyWeightKg = 75,
-    String? notes,
-  }) {
-    final now = DateTime.now();
-    final totalSets = exercises.fold(0, (s, e) => s + e.sets.length);
-    final totalVolume =
-        exercises.fold(0.0, (s, e) => s + e.totalVolume);
-    final xp = calculateXp(
-      durationMinutes: durationMinutes,
-      totalSets: totalSets,
-      totalVolume: totalVolume,
-      sport: sportType,
-    );
-    final cals = estimateCalories(
-      sport: sportType,
-      durationMinutes: durationMinutes,
-      bodyWeightKg: bodyWeightKg,
-    );
+  factory WorkoutModel.fromJson(Map<String, dynamic> json) {
     return WorkoutModel(
-      id: const Uuid().v4(),
-      userId: userId,
-      title: title,
-      date: now,
-      durationMinutes: durationMinutes,
-      exercises: exercises,
-      xpEarned: xp,
-      caloriesBurned: cals,
-      sportType: sportType,
-      notes: notes,
-      createdAt: now,
-    );
-  }
-
-  factory WorkoutModel.fromMap(Map<String, dynamic> m) {
-    final nested = (m['workout_exercises'] as List? ?? []);
-    return WorkoutModel(
-      id: m['id'].toString(),
-      userId: m['user_id'].toString(),
-      title: m['title'].toString(),
-      date: DateTime.parse(m['performed_at'].toString()),
-      durationMinutes: (m['duration_minutes'] as num).toInt(),
-      exercises: nested.map((e) {
-        final em = Map<String, dynamic>.from(e as Map);
-        final rawSets = List<Map<String, dynamic>>.from(
-            (em['workout_sets'] as List? ?? [])
-                .map((s) => Map<String, dynamic>.from(s as Map)));
-        rawSets.sort((a, b) =>
-            (a['set_number'] as num).compareTo(b['set_number'] as num));
-        final sets = rawSets.map(ExerciseSet.fromMap).toList();
-        return WorkoutExercise(
-          name: em['name'].toString(),
-          muscleGroup: (em['muscle_group'] ?? 'full').toString(),
-          sets: sets,
-          notes: em['notes'] as String?,
-        );
-      }).toList(),
-      xpEarned: (m['xp_earned'] as num?)?.toInt() ?? 0,
-      caloriesBurned: (m['calories_burned'] as num?)?.toInt() ?? 0,
-      sportType: SportTypeX.fromString(m['sport_type'] as String?),
-      notes: m['notes'] as String?,
-      createdAt: DateTime.tryParse((m['created_at'] ?? '').toString()) ??
+      id: json['id'] as String,
+      userId: json['user_id'] as String,
+      typeId: json['type_id'] as String? ?? '',
+      typeName: json['type_name'] as String? ?? 'Тренировка',
+      icon: json['icon'] as String? ?? 'fitness_center',
+      durationMinutes: json['duration_minutes'] as int? ?? 0,
+      calories: json['calories'] as int?,
+      distanceKm: (json['distance_km'] as num?)?.toDouble(),
+      difficulty: json['difficulty'] as String? ?? 'Средне',
+      xpEarned: json['xp_earned'] as int? ?? 0,
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
+      notes: json['notes'] as String?,
     );
+  }
+}
+
+class WorkoutCatalog {
+  static const List<WorkoutType> types = [
+    WorkoutType(id: 'strength', name: 'Силовые', icon: 'fitness_center', baseXp: 150, category: 'Силовые'),
+    WorkoutType(id: 'running', name: 'Бег', icon: 'directions_run', baseXp: 120, category: 'Кардио'),
+    WorkoutType(id: 'swimming', name: 'Плавание', icon: 'pool', baseXp: 130, category: 'Кардио'),
+    WorkoutType(id: 'climbing', name: 'Скалолазание', icon: 'terrain', baseXp: 140, category: 'Силовые'),
+    WorkoutType(id: 'cycling', name: 'Велоспорт', icon: 'directions_bike', baseXp: 120, category: 'Кардио'),
+    WorkoutType(id: 'yoga', name: 'Йога', icon: 'self_improvement', baseXp: 100, category: 'Гибкость'),
+    WorkoutType(id: 'basketball', name: 'Баскетбол', icon: 'sports_basketball', baseXp: 110, category: 'Спорт'),
+    WorkoutType(id: 'football', name: 'Футбол', icon: 'sports_soccer', baseXp: 110, category: 'Спорт'),
+    WorkoutType(id: 'boxing', name: 'Бокс', icon: 'sports_mma', baseXp: 140, category: 'Силовые'),
+    WorkoutType(id: 'hiit', name: 'HIIT', icon: 'whatshot', baseXp: 160, category: 'Кардио'),
+    WorkoutType(id: 'pilates', name: 'Пилатес', icon: 'accessibility_new', baseXp: 100, category: 'Гибкость'),
+    WorkoutType(id: 'rowing', name: 'Гребля', icon: 'rowing', baseXp: 125, category: 'Кардио'),
+    WorkoutType(id: 'tennis', name: 'Теннис', icon: 'sports_tennis', baseXp: 115, category: 'Спорт'),
+    WorkoutType(id: 'crossfit', name: 'Кроссфит', icon: 'sports_gymnastics', baseXp: 170, category: 'Силовые'),
+    WorkoutType(id: 'walking', name: 'Ходьба', icon: 'directions_walk', baseXp: 80, category: 'Кардио'),
+  ];
+
+  static WorkoutType? byId(String id) {
+    try {
+      return types.firstWhere((t) => t.id == id);
+    } catch (_) {
+      return null;
+    }
   }
 }

@@ -1,342 +1,287 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/user_model.dart';
-import '../widgets/rank_badge.dart';
-import '../widgets/progress_radar_chart.dart';
-import 'habits_screen.dart';
+import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
+import '../providers/app_provider.dart';
+import '../widgets/stat_card.dart';
+import '../widgets/xp_bar.dart';
+import '../widgets/gradient_button.dart';
 import 'workouts_screen.dart';
-import 'friends_screen.dart';
-import 'profile_screen.dart';
+import 'habits_screen.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
-  final UserModel user;
-
-  const HomeScreen({super.key, required this.user});
-
-  @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _currentIndex = 0;
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      _DashboardTab(user: widget.user, onNavigate: (index) => setState(() => _currentIndex = index)),
-      HabitsScreen(userId: widget.user.uid),
-      WorkoutsScreen(userId: widget.user.uid),
-      FriendsScreen(user: widget.user),
-      ProfileScreen(user: widget.user),
-    ];
+    final provider = context.watch<AppProvider>();
+    final user = provider.user!;
+    final rankColor = const Color(0xFFFF6B00);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F0F13),
-      body: pages[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFF1A1A22),
-        indicatorColor: const Color(0xFF6C5CE7).withOpacity(0.25),
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Главная',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.check_circle_outline),
-            selectedIcon: Icon(Icons.check_circle),
-            label: 'Привычки',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.fitness_center_outlined),
-            selectedIcon: Icon(Icons.fitness_center),
-            label: 'Тренировки',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
-            label: 'Друзья',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Профиль',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardTab extends StatelessWidget {
-  final UserModel user;
-  final ValueChanged<int> onNavigate;
-
-  const _DashboardTab({required this.user, required this.onNavigate});
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Привет, ${user.displayName} 👋',
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: AppColors.primary.withOpacity(0.3),
+                      child: Text(
+                        user.username.isNotEmpty ? user.username[0].toUpperCase() : '?',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Продолжай в том же духе!',
-                        style: TextStyle(color: Colors.white.withOpacity(0.6)),
-                      ),
-                    ],
-                  ),
-                ),
-                RankBadge(rank: user.rank, level: user.level, compact: true),
-              ],
-            ),
-
-            const SizedBox(height: 28),
-
-            // XP Progress
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF6C5CE7), Color(0xFFA29BFE)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${user.rank.emoji} ${user.rank.title}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        'Lv ${user.level}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: user.levelProgress.clamp(0.0, 1.0),
-                      minHeight: 10,
-                      backgroundColor: Colors.white24,
-                      valueColor:
-                          const AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${user.xp} / ${user.xpToNextLevel} XP',
-                    style: const TextStyle(color: Colors.white70, fontSize: 13),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user.username,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Уровень ${user.level}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.settings_outlined),
+                    ),
+                  ],
+                ),
               ),
             ),
-
-            const SizedBox(height: 24),
-
-            // Stats cards
-            Row(
-              children: [
-                _StatCard(
-                  title: 'Стрик',
-                  value: '${user.currentStreak}',
-                  subtitle: 'дней 🔥',
-                  color: const Color(0xFFFF6B6B),
-                ),
-                const SizedBox(width: 12),
-                _StatCard(
-                  title: 'Рекорд',
-                  value: '${user.bestStreak}',
-                  subtitle: 'дней',
-                  color: const Color(0xFFFFD93D),
-                ),
-                const SizedBox(width: 12),
-                _StatCard(
-                  title: 'Всего XP',
-                  value: '${user.totalXp}',
-                  subtitle: 'очков',
-                  color: const Color(0xFF6BCB77),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 28),
-
-            // Progress diagram
-            const Text(
-              'Твой прогресс',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: XpBar(current: user.xp, max: user.xpToNext),
               ),
             ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1A1A22),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: ProgressRadarChart(stats: user.stats),
-            ),
-
-            const SizedBox(height: 24),
-
-            // Quick actions
-            const Text(
-              'Быстрые действия',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionButton(
-                    icon: Icons.check_circle,
-                    label: 'Привычка',
-                    color: const Color(0xFF6C5CE7),
-                    onTap: () => onNavigate(1),
+            // Rank card
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        rankColor.withOpacity(0.25),
+                        AppColors.surfaceLight,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: rankColor.withOpacity(0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: rankColor.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Center(
+                          child: Text('👑', style: TextStyle(fontSize: 28)),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user.rank,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: rankColor,
+                              ),
+                            ),
+                            const Text(
+                              'Легенда тренировок',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.info_outline, color: AppColors.textMuted, size: 20),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ActionButton(
-                    icon: Icons.fitness_center,
-                    label: 'Тренировка',
-                    color: const Color(0xFF00CEC9),
-                    onTap: () => onNavigate(2),
-                  ),
-                ),
-              ],
+              ),
             ),
+            // Stats row
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: StatCard(
+                        icon: Icons.local_fire_department,
+                        value: '${user.streakDays}',
+                        label: 'дней\nстрик',
+                        iconColor: AppColors.streak,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: StatCard(
+                        icon: Icons.fitness_center,
+                        value: '${user.totalWorkouts}',
+                        label: 'тренировок',
+                        iconColor: AppColors.primaryLight,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: StatCard(
+                        icon: Icons.star,
+                        value: '${user.totalXp}',
+                        label: 'XP',
+                        iconColor: AppColors.xp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Start workout button
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                child: GradientButton(
+                  text: 'Начать тренировку',
+                  icon: Icons.play_arrow_rounded,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const WorkoutsScreen()),
+                    );
+                  },
+                ),
+              ),
+            ),
+            // Today section
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Сегодня',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    _todayTile(
+                      context,
+                      icon: Icons.check_circle_outline,
+                      title: 'Привычки',
+                      trailing: '${provider.completedHabitsToday} / ${provider.habits.length}',
+                      color: AppColors.success,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const HabitsScreen()),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    _todayTile(
+                      context,
+                      icon: Icons.local_fire_department,
+                      title: 'Калории',
+                      trailing: '${provider.todayCalories} / ${provider.calorieGoal} ккал',
+                      color: AppColors.streak,
+                      onTap: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
       ),
     );
   }
-}
 
-class _StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final String subtitle;
-  final Color color;
-
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1A1A22),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: TextStyle(color: Colors.white54, fontSize: 12)),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            Text(subtitle,
-                style: const TextStyle(color: Colors.white38, fontSize: 11)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _todayTile(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String trailing,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
     return Material(
-      color: color.withOpacity(0.15),
-      borderRadius: BorderRadius.circular(16),
+      color: AppColors.surfaceLight,
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          child: Column(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
             children: [
-              Icon(icon, color: color, size: 28),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.w600,
+              Icon(icon, color: color, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
+              Text(
+                trailing,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
             ],
           ),
         ),

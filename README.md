@@ -1,75 +1,80 @@
-# LevelUp — Fitness RPG
+# LevelUp 👑
 
-Flutter-приложение с Supabase Auth + PostgreSQL. Firebase удалён из клиентской части; для приложения предусмотрен отдельный Supabase-проект.
+**Геймифицированный трекер тренировок и привычек**
 
-## Возможности этой версии
+![LevelUp](assets/images/logo.png)
 
-- Подробный журнал тренировок: упражнения, группы мышц, подходы, вес, повторы и RPE.
-- Уникальный код друга, поиск по коду и запросы в друзья.
-- Недельный рейтинг среди пользователя и принятых друзей.
-- История начислений XP с линейным графиком за последние 30 дней.
-- Достижения с автоматической проверкой после тренировки и привычки.
-- Семь отдельных PNG-спрайтов рангов: Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster.
-- Привычки и синхронизация данных через Supabase.
+## Возможности
 
-## 1. Создание базы
+- 🏋️ **15+ видов тренировок** (силовые, бег, плавание, скалолазание, йога, HIIT и др.)
+- 🔥 **Стрики** и ежедневные привычки
+- ⭐ **XP / Уровни / Ранги** (Бронза → Серебро → Золото → Алмаз → Грандмастер)
+- 📊 **Статистика** с графиками (fl_chart)
+- 🍎 **Подсчёт калорий** и БЖУ
+- 👥 **Друзья** + онлайн-статусы
+- 🏆 **Недельный лидерборд**
+- ⚔️ **1v1 челленджи** («кто наберёт больше XP»)
+- 🎖️ **Достижения**
+- 📝 **Заметки** с графиком выполнения
+- 🔐 **Авторизация** (email / Google / VK — готово к подключению)
+- ☁️ **Supabase** для профиля, прогресса, друзей, челленджей и лидерборда
 
-Отдельный проект уже создан и настроен. Миграции из `supabase/migrations/` описывают схему базы: профили, тренировки, упражнения, подходы, дружбу, привычки, историю XP, достижения, RLS-политики и безопасное начисление XP. На подключённом проекте эта схема уже применена. Не запускай SQL повторно поверх существующих таблиц.
+## Стек
 
-## 2. Настройка ключей
+- **Flutter** 3.24+
+- **Provider** — state management
+- **Supabase Flutter** — backend
+- **fl_chart** — графики
+- **Google Fonts**
+- **GitHub Actions** — автосборка
 
-Flutter-клиент уже настроен на отдельный проект LevelUp. Используется только **Publishable key**; секретный/service-role ключ не добавляй в приложение.
-
-Project URL: `https://umipwilgvuccxssbzwwk.supabase.co`
-
-Publishable key: `sb_publishable_wgmCBFpiSHX3KhdgFXThBw_2J-rkJ7K`
-
-Значения уже прописаны как безопасные значения по умолчанию в `lib/main.dart`. При необходимости их можно переопределить через dart-define. Запуск:
+## Быстрый старт
 
 ```bash
+cd levelup_app
 flutter pub get
 flutter run
 ```
 
-Если собираешь APK:
+### Демо-режим
+
+По умолчанию приложение работает с **mock-данными**.  
+На экране входа нажмите «Продолжить с Google» или «Войти по почте (демо)» — откроется полный интерфейс с пользователем **Марк (Уровень 42, Грандмастер)**.
+
+### Подключение Supabase
+
+1. Создайте проект на [supabase.com](https://supabase.com)
+2. Создайте таблицы (см. `supabase/schema.sql`)
+3. Передайте ключи:
 
 ```bash
-flutter build apk --release
+flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co \
+            --dart-define=SUPABASE_ANON_KEY=your-anon-key
 ```
 
-## 3. Android
+Или измените значения в `lib/services/supabase_service.dart`.
 
-Убедись, что в `android/app/src/main/AndroidManifest.xml` есть:
+## Структура
 
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
+```
+lib/
+├── main.dart
+├── theme/app_theme.dart          # тёмная неоновая тема
+├── models/                       # User, Workout, Habit, Challenge, Achievement
+├── services/supabase_service.dart
+├── providers/app_provider.dart   # вся бизнес-логика + mock
+├── screens/                      # все экраны из макета
+└── widgets/                      # GradientButton, XpBar, StatCard
 ```
 
-Если Android-папки нет в архиве, GitHub Actions создаст её автоматически. Для локальной сборки выполни `flutter create .` из корня проекта.
+## Иконки приложения
 
-## 4. Auth
+Иконки сгенерированы из `assets/images/logo.png` через `flutter_launcher_icons`.
 
-В Supabase Dashboard → Authentication → Providers включи Email. Для тестов можно отключить подтверждение email; для публичного релиза лучше оставить подтверждение включённым и настроить deep links.
+## GitHub Actions
 
-При регистрации SQL-триггер создаёт профиль и уникальный friend code автоматически.
+Workflow `.github/workflows/build.yml` собирает APK и Web при пуше в `main`.
 
-## 5. Проверка
+## Дизайн
 
-1. Создай аккаунт и войди.
-2. Запиши тренировку с несколькими упражнениями и подходами.
-3. Проверь, что XP увеличился и появилась запись в истории.
-4. Создай второй аккаунт, найди его по friend code и отправь запрос.
-5. Прими запрос со второго аккаунта.
-6. Проверь недельный рейтинг и достижения.
-
-## Важные замечания
-
-- Не вставляй `service_role` / secret key в `--dart-define`, APK, GitHub или исходники.
-- Новая база не переносит автоматически пользователей и историю из Firebase.
-- URL и ключ принадлежат отдельному проекту LevelUp, а не Azena или PixelOrbitServer.
-- Перед публикацией включи CAPTCHA/защиту от злоупотреблений для регистрации и проверь Supabase Security Advisor.
-
-
-## 6. Сборка APK через GitHub Actions
-
-В архив добавлен workflow `.github/workflows/build-apk.yml`. Загрузи проект в GitHub, открой вкладку **Actions** и запусти **Build LevelUp APK** через **Run workflow**. После успешной сборки скачай артефакт `levelup-release-apk` — внутри будет `app-release.apk`. Workflow запускает `flutter test` перед сборкой.
+Полностью повторяет приложенные макеты: фиолетово-неоновая палитра, пиксельный логотип с короной, карточки ранга, XP-бар, нижняя навигация с центральной кнопкой «+».

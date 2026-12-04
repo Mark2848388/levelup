@@ -1,19 +1,72 @@
-import 'package:uuid/uuid.dart';
-
-enum HabitFrequency { daily, weekly, custom }
 class HabitModel {
-  final String id,userId,title,icon;
-  final String? description;
-  final int xpReward,currentStreak,bestStreak,targetCount;
-  final HabitFrequency frequency;
-  final List<int> weekDays;
-  final List<DateTime> completedDates;
+  final String id;
+  final String userId;
+  final String title;
+  final String? icon;
+  final bool isCompletedToday;
+  final int streak;
   final DateTime createdAt;
-  final bool isActive;
-  const HabitModel({required this.id,required this.userId,required this.title,this.description,this.icon='✅',this.xpReward=15,this.frequency=HabitFrequency.daily,this.weekDays=const [1,2,3,4,5,6,7],this.targetCount=1,this.currentStreak=0,this.bestStreak=0,this.completedDates=const [],required this.createdAt,this.isActive=true});
-  bool isCompletedToday()=>completedDates.any((d)=>d.year==DateTime.now().year&&d.month==DateTime.now().month&&d.day==DateTime.now().day);
-  HabitModel copyWith({int? currentStreak,int? bestStreak,List<DateTime>? completedDates,bool? isActive})=>HabitModel(id:id,userId:userId,title:title,description:description,icon:icon,xpReward:xpReward,frequency:frequency,weekDays:weekDays,targetCount:targetCount,currentStreak:currentStreak??this.currentStreak,bestStreak:bestStreak??this.bestStreak,completedDates:completedDates??this.completedDates,createdAt:createdAt,isActive:isActive??this.isActive);
-  Map<String,dynamic> toMap()=>{'id':id,'user_id':userId,'title':title,'description':description,'icon':icon,'xp_reward':xpReward,'frequency':frequency.name,'week_days':weekDays,'target_count':targetCount,'current_streak':currentStreak,'best_streak':bestStreak,'completed_dates':completedDates.map((d)=>d.toIso8601String()).toList(),'created_at':createdAt.toIso8601String(),'is_active':isActive};
-  factory HabitModel.fromMap(Map<String,dynamic> m)=>HabitModel(id:m['id'].toString(),userId:m['user_id'].toString(),title:m['title'].toString(),description:m['description'] as String?,icon:(m['icon']??'✅').toString(),xpReward:(m['xp_reward'] as num?)?.toInt()??15,frequency:HabitFrequency.values.firstWhere((f)=>f.name==m['frequency'],orElse:()=>HabitFrequency.daily),weekDays:List<int>.from(m['week_days']??[1,2,3,4,5,6,7]),targetCount:(m['target_count'] as num?)?.toInt()??1,currentStreak:(m['current_streak'] as num?)?.toInt()??0,bestStreak:(m['best_streak'] as num?)?.toInt()??0,completedDates:(m['completed_dates'] as List? ?? []).map((d)=>DateTime.parse(d.toString()).toLocal()).toList(),createdAt:DateTime.parse(m['created_at'].toString()),isActive:m['is_active'] as bool? ?? true);
-  static HabitModel create({required String userId,required String title,String icon='✅',int xpReward=15})=>HabitModel(id:const Uuid().v4(),userId:userId,title:title,icon:icon,xpReward:xpReward,createdAt:DateTime.now());
+  final List<DateTime> completedDates;
+
+  const HabitModel({
+    required this.id,
+    required this.userId,
+    required this.title,
+    this.icon,
+    this.isCompletedToday = false,
+    this.streak = 0,
+    required this.createdAt,
+    this.completedDates = const [],
+  });
+
+  HabitModel copyWith({
+    String? id,
+    String? userId,
+    String? title,
+    String? icon,
+    bool? isCompletedToday,
+    int? streak,
+    DateTime? createdAt,
+    List<DateTime>? completedDates,
+  }) {
+    return HabitModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      icon: icon ?? this.icon,
+      isCompletedToday: isCompletedToday ?? this.isCompletedToday,
+      streak: streak ?? this.streak,
+      createdAt: createdAt ?? this.createdAt,
+      completedDates: completedDates ?? this.completedDates,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'user_id': userId,
+        'title': title,
+        'icon': icon,
+        'is_completed_today': isCompletedToday,
+        'streak': streak,
+        'created_at': createdAt.toIso8601String(),
+        'completed_dates':
+            completedDates.map((d) => d.toIso8601String()).toList(),
+      };
+
+  factory HabitModel.fromJson(Map<String, dynamic> json) {
+    return HabitModel(
+      id: json['id'] as String,
+      userId: json['user_id'] as String,
+      title: json['title'] as String,
+      icon: json['icon'] as String?,
+      isCompletedToday: json['is_completed_today'] as bool? ?? false,
+      streak: json['streak'] as int? ?? 0,
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      completedDates: (json['completed_dates'] as List<dynamic>?)
+              ?.map((e) => DateTime.tryParse(e as String) ?? DateTime.now())
+              .toList() ??
+          [],
+    );
+  }
 }

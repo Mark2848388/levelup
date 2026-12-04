@@ -1,28 +1,53 @@
-name: levelup_app
-description: LevelUp fitness RPG with Supabase backend.
+name: levelup
+description: LevelUp — gamified workout & habits tracker
 publish_to: 'none'
-version: 1.2.0+3
+version: 1.0.0+1
+
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: ^3.5.4
+
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  supabase_flutter: ^2.8.0
+  provider: ^6.1.2
   google_fonts: ^6.2.1
-  flutter_riverpod: ^2.5.1
-  supabase_flutter: 2.10.3
   fl_chart: ^0.69.0
   intl: ^0.19.0
-  uuid: ^4.4.2
+  uuid: ^4.5.1
   shared_preferences: ^2.3.2
+  percent_indicator: ^4.2.3
+  flutter_svg: ^2.0.10+1
+  cached_network_image: ^3.4.1
   timeago: ^3.7.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/logo.png"
+  adaptive_icon_background: "#0D0B1A"
+  adaptive_icon_foreground: "assets/images/logo.png"
+  web:
+    generate: true
+    image_path: "assets/images/logo.png"
+    background_color: "#0D0B1A"
+    theme_color: "#7B2FFF"
+  windows:
+    generate: true
+    image_path: "assets/images/logo.png"
+  macos:
+    generate: true
+    image_path: "assets/images/logo.png"
+
 flutter:
   uses-material-design: true
   assets:
-    - assets/
-    - assets/ranks/
-    - assets/icon/
+    - assets/images/
+    - assets/icons/
