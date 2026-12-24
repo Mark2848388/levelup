@@ -8,7 +8,6 @@ import 'providers/app_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
-import 'screens/finance_screen.dart';
 import 'screens/goals_screen.dart';
 import 'screens/planner_screen.dart';
 
@@ -37,7 +36,6 @@ class LevelUpApp extends StatelessWidget {
         theme: AppTheme.dark,
         routes: {
           '/planner': (_) => const PlannerScreen(),
-          '/finance': (_) => const FinanceScreen(),
           '/goals': (_) => const GoalsScreen(),
         },
         home: const _Root(),
