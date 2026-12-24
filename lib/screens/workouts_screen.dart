@@ -49,13 +49,7 @@ class _WorkoutsScreenState extends State<WorkoutsScreen> {
           }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Тренировки'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Тренировки')),
       body: Column(
         children: [
           SizedBox(
