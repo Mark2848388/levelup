@@ -27,11 +27,21 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Analyze
-        run: flutter analyze lib/main.dart test --no-fatal-infos
+        run: flutter analyze lib/main.dart lib/life lib/models/user_model.dart lib/models/workout_model.dart lib/providers/app_provider.dart lib/screens/home_screen.dart lib/screens/planner_screen.dart lib/screens/finance_screen.dart lib/screens/goals_screen.dart lib/screens/workouts_screen.dart lib/screens/add_workout_screen.dart lib/services/ai_planner_service.dart lib/services/notification_service.dart lib/services/supabase_service.dart test --no-fatal-infos
       - name: Tests
         run: flutter test
       - name: Build release APK
-        run: flutter build apk --release
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          KEY="${SUPABASE_PUBLISHABLE_KEY:-$SUPABASE_ANON_KEY}"
+          if [ -n "$SUPABASE_URL" ] && [ -n "$KEY" ]; then
+            flutter build apk --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY"
+          else
+            flutter build apk --release
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: levelup-apk
@@ -49,7 +59,18 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release
+      - name: Build web release
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          KEY="${SUPABASE_PUBLISHABLE_KEY:-$SUPABASE_ANON_KEY}"
+          if [ -n "$SUPABASE_URL" ] && [ -n "$KEY" ]; then
+            flutter build web --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$KEY"
+          else
+            flutter build web --release
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: levelup-web
