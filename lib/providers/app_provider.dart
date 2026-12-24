@@ -112,7 +112,7 @@ class AppProvider extends ChangeNotifier {
         final res = await SupabaseService.client!.auth.signUp(
           email: email,
           password: password,
-          data: {'username': username},
+          data: {'display_name': username},
         );
         if (res.user != null) {
           // Create profile
@@ -170,7 +170,7 @@ class AppProvider extends ChangeNotifier {
       username: 'Player',
       level: 1,
       xp: 0,
-      xpToNext: 550,
+      xpToNext: 140,
       rank: 'Бронза',
       streakDays: 0,
       totalWorkouts: 0,
@@ -238,10 +238,33 @@ class AppProvider extends ChangeNotifier {
     String? notes,
   }) async {
     if (_user == null) return;
+    if (durationMinutes <= 0 || durationMinutes > 360) {
+      throw StateError('Длительность должна быть от 1 до 360 минут.');
+    }
     final setCount = exercises.fold<int>(0, (sum, exercise) => sum + exercise.sets.length);
-    final difficultyBonus = difficulty == 'Сложно' ? 20 : difficulty == 'Легко' ? -10 : 0;
-    final earned = type.baseXp + (durationMinutes ~/ 10) * 8 + (setCount * 4).clamp(0, 40) + difficultyBonus;
-    final xp = earned.clamp(20, 400).toInt();
+    if (setCount > 100 || exercises.any((exercise) => exercise.sets.length > 30)) {
+      throw StateError('В одной тренировке можно сохранить не более 100 подходов и 30 на упражнение.');
+    }
+    for (final exercise in exercises) {
+      for (final set in exercise.sets) {
+        if (set.reps < 1 || set.reps > 100 || set.weight < 0 || set.weight > 500 ||
+            (set.rpe != null && (set.rpe! < 1 || set.rpe! > 10))) {
+          throw StateError('Проверь повторения, вес и RPE в подходах.');
+        }
+      }
+    }
+    final volume = exercises.fold<double>(
+      0,
+      (sum, exercise) => sum + exercise.sets.fold<double>(
+        0,
+        (sub, set) => sub + set.weight * set.reps,
+      ),
+    );
+    final xp = durationMinutes * 2 + setCount * 5 + (volume / 100).round();
+    if (xp <= 0 || xp > 10000) {
+      throw StateError('Нагрузка слишком велика для одной тренировки. Проверь введённые подходы.');
+    }
+
     final workout = WorkoutModel(
       id: _uuid.v4(),
       userId: _user!.id,
@@ -259,28 +282,82 @@ class AppProvider extends ChangeNotifier {
     );
     _workouts.insert(0, workout);
 
-    final newXp = _user!.xp + xp;
-    final newTotal = _user!.totalXp + xp;
     var newLevel = _user!.level;
-    var xpToNext = _user!.xpToNext;
-    var remaining = newXp;
+    var remaining = _user!.xp + xp;
+    var xpToNext = _xpNeededForLevel(newLevel);
     while (remaining >= xpToNext) {
       remaining -= xpToNext;
       newLevel++;
-      xpToNext = 500 + newLevel * 50;
+      xpToNext = _xpNeededForLevel(newLevel);
     }
-    final rank = _rankName(newLevel);
     _user = _user!.copyWith(
       xp: remaining,
       xpToNext: xpToNext,
       level: newLevel,
-      totalXp: newTotal,
+      totalXp: _user!.totalXp + xp,
       totalWorkouts: _user!.totalWorkouts + 1,
-      rank: rank,
+      rank: _rankName(newLevel),
     );
     if (calories != null) _todayCalories += calories;
     notifyListeners();
     await _saveLocalProgress();
+    await _syncWorkoutToSupabase(workout);
+  }
+
+  int _xpNeededForLevel(int level) => (100 * level * 1.4).round();
+
+  Future<void> _syncWorkoutToSupabase(WorkoutModel workout) async {
+    final client = SupabaseService.client;
+    if (!SupabaseService.isReady ||
+        client == null ||
+        client.auth.currentUser?.id != workout.userId) {
+      return;
+    }
+    try {
+      await client.from('workouts').insert({
+        'id': workout.id,
+        'user_id': workout.userId,
+        'title': workout.typeName,
+        'performed_at': workout.createdAt.toIso8601String(),
+        'duration_minutes': workout.durationMinutes,
+        'xp_earned': 0,
+        'notes': workout.notes,
+      });
+
+      for (final exercise in workout.exercises) {
+        final row = await client.from('workout_exercises').insert({
+          'workout_id': workout.id,
+          'name': exercise.name,
+          'muscle_group': exercise.muscleGroup,
+          'notes': exercise.notes,
+        }).select('id').single();
+        final exerciseId = row['id'] as String;
+        if (exercise.sets.isNotEmpty) {
+          await client.from('workout_sets').insert([
+            for (var index = 0; index < exercise.sets.length; index++)
+              {
+                'exercise_id': exerciseId,
+                'set_number': index + 1,
+                'reps': exercise.sets[index].reps,
+                'weight': exercise.sets[index].weight,
+                'rpe': exercise.sets[index].rpe,
+              },
+          ]);
+        }
+      }
+
+      await client.rpc('award_xp', params: {
+        'p_user_id': workout.userId,
+        'p_amount': workout.xpEarned,
+        'p_reason': 'workout',
+        'p_reference_id': workout.id,
+      });
+      final profile = await client.from('profiles').select().eq('id', workout.userId).single();
+      _user = UserModel.fromJson(profile).copyWith(totalWorkouts: _workouts.length);
+      await _saveLocalProgress();
+    } catch (error) {
+      debugPrint('Workout cloud sync unavailable: $error');
+    }
   }
 
   String _rankName(int level) {
