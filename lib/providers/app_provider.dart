@@ -457,9 +457,17 @@ class AppProvider extends ChangeNotifier {
     final now = DateTime.now();
     final completedAt = DateTime(now.year, now.month, now.day);
     final dates = [...habit.completedDates, completedAt];
+    DateTime? lastDate;
+    for (final date in habit.completedDates) {
+      if (lastDate == null || date.isAfter(lastDate)) lastDate = date;
+    }
+    final gap = lastDate == null
+        ? null
+        : completedAt.difference(DateTime(lastDate.year, lastDate.month, lastDate.day)).inDays;
+    final nextStreak = gap == 1 ? habit.streak + 1 : 1;
     final updated = habit.copyWith(
       isCompletedToday: true,
-      streak: habit.streak + 1,
+      streak: nextStreak,
       completedDates: dates,
     );
     _habits[idx] = updated;
