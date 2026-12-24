@@ -10,6 +10,7 @@ import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/finance_screen.dart';
 import 'screens/goals_screen.dart';
+import 'screens/planner_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +36,7 @@ class LevelUpApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
         routes: {
+          '/planner': (_) => const PlannerScreen(),
           '/finance': (_) => const FinanceScreen(),
           '/goals': (_) => const GoalsScreen(),
         },
