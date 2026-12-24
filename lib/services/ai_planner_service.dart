@@ -51,7 +51,10 @@ class AiPlannerService {
           body: jsonEncode({
             'model': 'openai/gpt-oss-120b',
             'messages': [
-              {'role': 'system', 'content': 'Ты — спокойный и конкретный помощник по планированию. Отвечай кратко, структурированно и без выдуманных фактов.'},
+              {
+                'role': 'system',
+                'content': 'Ты — спокойный и конкретный помощник по планированию. Отвечай кратко, структурированно и без выдуманных фактов.',
+              },
               {'role': 'user', 'content': prompt},
             ],
             'temperature': 0.4,
