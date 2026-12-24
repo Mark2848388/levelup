@@ -30,7 +30,6 @@ class AiPlannerService {
     required List<LifeTask> tasks,
     required int completedHabits,
     required int totalHabits,
-    required int workouts,
   }) async {
     final completed = tasks.where((e) => e.isDone).length;
     final pending = tasks.where((e) => !e.isDone).map((e) => e.title).join(', ');
@@ -38,7 +37,7 @@ class AiPlannerService {
       'Подведи короткие и поддерживающие итоги дня пользователя LevelUp на русском. '
       'Не выдумывай достижения и не осуждай. Дата: ${day.toIso8601String().substring(0, 10)}. '
       'Задач выполнено: $completed из ${tasks.length}. Незавершённые: ${pending.isEmpty ? 'нет' : pending}. '
-      'Привычки: $completedHabits из $totalHabits. Тренировок: $workouts. '
+      'Привычки: $completedHabits из $totalHabits. '
       'Дай 2-3 конкретных предложения на завтра.',
     );
   }
