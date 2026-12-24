@@ -5,7 +5,7 @@ import 'home_screen.dart';
 import 'planner_screen.dart';
 import 'workouts_screen.dart';
 import 'friends_screen.dart';
-import 'profile_screen.dart';
+import 'settings_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -22,7 +22,7 @@ class _MainShellState extends State<MainShell> {
     PlannerScreen(),
     WorkoutsScreen(),
     FriendsScreen(),
-    ProfileScreen(),
+    SettingsScreen(),
   ];
 
   static const _destinations = [
