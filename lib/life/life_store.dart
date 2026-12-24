@@ -168,6 +168,7 @@ class LifeStore extends ChangeNotifier {
     required bool isIncome,
     DateTime? createdAt,
   }) async {
+    await _ensureReady();
     if (amount <= 0) return;
     _money.insert(0, MoneyEntry(
       id: _uuid.v4(),
