@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../life/life_store.dart';
-import '../models/life_models.dart';
+import '../life/life_models.dart';
 import '../providers/app_provider.dart';
 import '../services/ai_planner_service.dart';
 import '../theme/app_theme.dart';
