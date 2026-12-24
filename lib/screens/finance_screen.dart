@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../life/life_store.dart';
-import '../models/life_models.dart';
+import '../life/life_models.dart';
 import '../theme/app_theme.dart';
 
 class FinanceScreen extends StatelessWidget {
@@ -24,9 +24,9 @@ class FinanceScreen extends StatelessWidget {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: title, decoration: const InputDecoration(labelText: 'Название')),
+              TextField(controller: title, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Название')),
               const SizedBox(height: 10),
-              TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Сумма')),
+              TextField(controller: amount, onChanged: (_) => setDialogState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Сумма')),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: category,
