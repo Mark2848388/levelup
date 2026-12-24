@@ -9,7 +9,6 @@ import '../services/ai_planner_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/xp_bar.dart';
 import 'habits_screen.dart';
-import 'workouts_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -30,17 +29,11 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final now = DateTime.now();
       final tasks = life.tasksFor(now);
-      final workoutsToday = app.workouts.where((w) =>
-        w.createdAt.year == now.year &&
-        w.createdAt.month == now.month &&
-        w.createdAt.day == now.day
-      ).length;
       final answer = await AiPlannerService().eveningReview(
         day: now,
         tasks: tasks,
         completedHabits: app.completedHabitsToday,
         totalHabits: app.habits.length,
-        workouts: workoutsToday,
       );
       if (!mounted) return;
       await showDialog<void>(
@@ -76,11 +69,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final today = DateTime.now();
     final tasks = life.tasksFor(today);
     final done = tasks.where((e) => e.isDone).length;
-    final workoutsToday = app.workouts.where((w) =>
-      w.createdAt.year == today.year &&
-      w.createdAt.month == today.month &&
-      w.createdAt.day == today.day
-    ).length;
 
     return Scaffold(
       body: SafeArea(
@@ -103,11 +91,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(_greeting(), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     Text(user.username, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                   ]),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pushNamed(context, '/finance'),
-                  icon: const Icon(Icons.account_balance_wallet_outlined),
-                  tooltip: 'Финансы',
                 ),
               ],
             ),
@@ -142,8 +125,6 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(children: [
               Expanded(child: _statCard(Icons.local_fire_department, '${user.streakDays}', 'дней подряд', AppColors.streak)),
               const SizedBox(width: 9),
-              Expanded(child: _statCard(Icons.fitness_center, '${user.totalWorkouts}', 'тренировок', AppColors.primaryLight)),
-              const SizedBox(width: 9),
               Expanded(child: _statCard(Icons.check_circle_outline, '$done/${tasks.length}', 'задач сегодня', AppColors.success)),
             ]),
             const SizedBox(height: 22),
@@ -161,9 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
               childAspectRatio: 2.45,
               children: [
                 _action(context, Icons.calendar_month, 'План дня', () => Navigator.pushNamed(context, '/planner'), AppColors.primaryLight),
-                _action(context, Icons.fitness_center, 'Тренировка', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutsScreen())), AppColors.streak),
                 _action(context, Icons.flag_outlined, 'Мои цели', () => Navigator.pushNamed(context, '/goals'), AppColors.xp),
-                _action(context, Icons.account_balance_wallet_outlined, 'Финансы', () => Navigator.pushNamed(context, '/finance'), AppColors.success),
               ],
             ),
             const SizedBox(height: 22),
@@ -182,22 +161,6 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icons.bolt,
               color: AppColors.success,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HabitsScreen())),
-            ),
-            const SizedBox(height: 10),
-            _summaryCard(
-              title: 'Спортивный режим',
-              subtitle: workoutsToday == 0 ? 'Сегодня тренировок пока нет' : 'Сегодня тренировок: $workoutsToday',
-              icon: Icons.sports_gymnastics,
-              color: AppColors.streak,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutsScreen())),
-            ),
-            const SizedBox(height: 10),
-            _summaryCard(
-              title: 'Финансы за месяц',
-              subtitle: 'Расходы: ${life.currentMonthExpenses.toStringAsFixed(2)} € · Доходы: ${life.currentMonthIncome.toStringAsFixed(2)} €',
-              icon: Icons.account_balance_wallet,
-              color: AppColors.success,
-              onTap: () => Navigator.pushNamed(context, '/finance'),
             ),
             const SizedBox(height: 10),
             _summaryCard(
