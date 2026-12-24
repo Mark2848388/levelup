@@ -1,26 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levelup_app/models/user_model.dart';
-import 'package:levelup_app/utils/rank_utils.dart';
+import 'package:levelup/life/life_models.dart';
 
 void main() {
-  test('rank thresholds map to the seven sprite ranks', () {
-    expect(RankUtils.rankFromLevel(1), Rank.bronze);
-    expect(RankUtils.rankFromLevel(8), Rank.silver);
-    expect(RankUtils.rankFromLevel(18), Rank.gold);
-    expect(RankUtils.rankFromLevel(30), Rank.platinum);
-    expect(RankUtils.rankFromLevel(45), Rank.diamond);
-    expect(RankUtils.rankFromLevel(60), Rank.master);
-    expect(RankUtils.rankFromLevel(80), Rank.grandmaster);
+  test('goal progress is bounded between zero and one', () {
+    const goal = LifeGoal(id: 'g1', title: 'Накопить', target: 100, current: 25);
+    expect(goal.progress, 0.25);
+    const complete = LifeGoal(id: 'g2', title: 'Готово', target: 10, current: 20);
+    expect(complete.progress, 1);
   });
 
-  test('XP rolls over to the next level', () {
-    final result = RankUtils.applyXp(
-      currentLevel: 1,
-      currentXp: 0,
-      earnedXp: RankUtils.xpForLevel(1),
+  test('task survives JSON round trip', () {
+    final task = LifeTask(
+      id: 't1',
+      title: 'Тренировка',
+      scheduledAt: DateTime(2026, 12, 24, 18, 30),
+      priority: 2,
+      isDone: true,
     );
-    expect(result.level, 2);
-    expect(result.xp, 0);
-    expect(result.leveledUp, isTrue);
+    final restored = LifeTask.fromJson(task.toJson());
+    expect(restored.id, task.id);
+    expect(restored.title, task.title);
+    expect(restored.scheduledAt, task.scheduledAt);
+    expect(restored.priority, 2);
+    expect(restored.isDone, isTrue);
   });
 }
