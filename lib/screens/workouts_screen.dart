@@ -136,7 +136,7 @@ class _WorkoutsScreenState extends State<WorkoutsScreen> {
                       const SizedBox(height: 4),
                       Text(type.category, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
                       const SizedBox(height: 5),
-                      Text('+${type.baseXp} базового XP', style: const TextStyle(fontSize: 11, color: AppColors.xp, fontWeight: FontWeight.w600)),
+                      const Text('Запись и прогресс', style: TextStyle(fontSize: 11, color: AppColors.xp, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
