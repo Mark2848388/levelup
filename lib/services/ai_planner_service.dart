@@ -15,13 +15,13 @@ class AiPlannerService {
         : tasks.map((task) {
             final time = '${task.scheduledAt.hour.toString().padLeft(2, '0')}:${task.scheduledAt.minute.toString().padLeft(2, '0')}';
             return '- $time | ${task.title} | приоритет ${task.priority} | ${task.isDone ? 'выполнено' : 'не выполнено'}';
-          }).join('\\n');
+          }).join(' | ');
 
     return _ask(
       'Ты — практичный ИИ-планировщик LevelUp. Составь реалистичный план дня на русском. '
       'Не добавляй вымышленные обязательства, оставляй перерывы, не перегружай расписание. '
       'Если длительность задач неизвестна, предложи примерные блоки и пометь их как оценку. '
-      'Дата: ${day.toIso8601String().substring(0, 10)}.\\nЗадачи:\\n$taskLines',
+      'Дата: ${day.toIso8601String().substring(0, 10)}. Задачи: $taskLines',
     );
   }
 
