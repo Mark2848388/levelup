@@ -62,7 +62,7 @@ class NotificationService {
   }
 
   static Future<void> cancel(int id) async {
-    await _ensureInitialized();
+    if (!_initialized) return;
     await _plugin.cancel(id);
   }
 }
