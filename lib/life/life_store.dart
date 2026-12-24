@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
-import '../models/life_models.dart';
+import '../life/life_models.dart';
 import '../services/notification_service.dart';
 
 class LifeStore extends ChangeNotifier {
