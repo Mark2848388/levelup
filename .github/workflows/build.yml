@@ -27,7 +27,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Analyze
-        run: flutter analyze lib/main.dart lib/life lib/models/user_model.dart lib/models/workout_model.dart lib/providers/app_provider.dart lib/screens/home_screen.dart lib/screens/planner_screen.dart lib/screens/finance_screen.dart lib/screens/goals_screen.dart lib/screens/workouts_screen.dart lib/screens/add_workout_screen.dart lib/services/ai_planner_service.dart lib/services/notification_service.dart lib/services/supabase_service.dart test --no-fatal-infos
+        run: flutter analyze lib/main.dart lib/life lib/models/user_model.dart lib/models/workout_model.dart lib/providers/app_provider.dart lib/screens/home_screen.dart lib/screens/planner_screen.dart lib/screens/finance_screen.dart lib/screens/goals_screen.dart lib/screens/workouts_screen.dart lib/screens/add_workout_screen.dart lib/screens/friends_screen.dart lib/screens/main_shell.dart lib/models/friend_model.dart lib/services/friends_service.dart lib/services/ai_planner_service.dart lib/services/notification_service.dart lib/services/supabase_service.dart test --no-fatal-infos
       - name: Tests
         run: flutter test
       - name: Build release APK
