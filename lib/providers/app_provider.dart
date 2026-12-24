@@ -451,28 +451,98 @@ class AppProvider extends ChangeNotifier {
   Future<void> toggleHabit(String habitId) async {
     final idx = _habits.indexWhere((h) => h.id == habitId);
     if (idx < 0) return;
-    final h = _habits[idx];
-    final nowCompleted = !h.isCompletedToday;
-    _habits[idx] = h.copyWith(
-      isCompletedToday: nowCompleted,
-      streak: nowCompleted ? h.streak + 1 : (h.streak > 0 ? h.streak - 1 : 0),
+    final habit = _habits[idx];
+    if (habit.isCompletedToday) return;
+
+    final now = DateTime.now();
+    final completedAt = DateTime(now.year, now.month, now.day);
+    final dates = [...habit.completedDates, completedAt];
+    final updated = habit.copyWith(
+      isCompletedToday: true,
+      streak: habit.streak + 1,
+      completedDates: dates,
     );
-    if (nowCompleted && _user != null) {
-      _user = _user!.copyWith(xp: _user!.xp + 50, totalXp: _user!.totalXp + 50);
+    _habits[idx] = updated;
+
+    if (_user != null) {
+      var level = _user!.level;
+      var remaining = _user!.xp + 15;
+      var xpToNext = _xpNeededForLevel(level);
+      while (remaining >= xpToNext) {
+        remaining -= xpToNext;
+        level++;
+        xpToNext = _xpNeededForLevel(level);
+      }
+      _user = _user!.copyWith(
+        xp: remaining,
+        xpToNext: xpToNext,
+        level: level,
+        totalXp: _user!.totalXp + 15,
+        rank: _rankName(level),
+      );
     }
     notifyListeners();
     await _saveLocalProgress();
+    await _syncHabitCompletion(updated);
   }
 
   Future<void> addHabit(String title) async {
-    _habits.add(HabitModel(
+    if (_user == null || title.trim().isEmpty) return;
+    final habit = HabitModel(
       id: _uuid.v4(),
       userId: _user!.id,
-      title: title,
+      title: title.trim(),
       createdAt: DateTime.now(),
-    ));
+    );
+    _habits.add(habit);
     notifyListeners();
     await _saveLocalProgress();
+    final client = SupabaseService.client;
+    if (SupabaseService.isReady && client?.auth.currentUser?.id == habit.userId) {
+      try {
+        await client!.from('habits').insert({
+          'id': habit.id,
+          'user_id': habit.userId,
+          'title': habit.title,
+          'icon': habit.icon ?? 'check_circle',
+          'xp_reward': 15,
+          'frequency': 'daily',
+          'week_days': [1, 2, 3, 4, 5, 6, 7],
+        });
+      } catch (error) {
+        debugPrint('Habit cloud sync unavailable: $error');
+      }
+    }
+  }
+
+  Future<void> _syncHabitCompletion(HabitModel habit) async {
+    final client = SupabaseService.client;
+    if (!SupabaseService.isReady || client?.auth.currentUser?.id != habit.userId) return;
+    try {
+      final completion = await client!.from('habit_completions').insert({
+        'habit_id': habit.id,
+        'user_id': habit.userId,
+        'completed_at': DateTime.now().toIso8601String(),
+        'xp_earned': 15,
+      }).select('id').single();
+      await client.from('habits').update({
+        'current_streak': habit.streak,
+        'best_streak': habit.streak,
+        'completed_dates': habit.completedDates.map((date) => date.toIso8601String()).toList(),
+      }).eq('id', habit.id).eq('user_id', habit.userId);
+      await client.rpc('award_xp', params: {
+        'p_user_id': habit.userId,
+        'p_amount': 15,
+        'p_reason': 'habit',
+        'p_reference_id': completion['id'],
+      });
+      final profile = await client.from('profiles').select().eq('id', habit.userId).single();
+      _user = UserModel.fromJson(profile).copyWith(totalWorkouts: _workouts.length);
+      await _saveLocalProgress();
+      notifyListeners();
+    } catch (error) {
+      debugPrint('Habit completion cloud sync unavailable: $error');
+    }
   }
 
   Future<void> _restoreLocalProgress({bool restoreUser = false}) async {
