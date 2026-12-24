@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../life/life_store.dart';
-import '../models/life_models.dart';
+import '../life/life_models.dart';
 import '../theme/app_theme.dart';
 
 class GoalsScreen extends StatelessWidget {
@@ -15,13 +15,14 @@ class GoalsScreen extends StatelessWidget {
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Новая цель'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Название цели')),
+          TextField(controller: title, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Название цели')),
           const SizedBox(height: 10),
-          TextField(controller: target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Нужный результат')),
+          TextField(controller: target, onChanged: (_) => setDialogState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Нужный результат')),
           const SizedBox(height: 10),
           TextField(controller: unit, decoration: const InputDecoration(labelText: 'Единица измерения')),
         ]),
