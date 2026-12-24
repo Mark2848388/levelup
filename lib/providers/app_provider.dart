@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 import '../models/workout_model.dart';
 import '../models/habit_model.dart';
@@ -52,6 +55,7 @@ class AppProvider extends ChangeNotifier {
       if (currentUser != null) {
         try {
           await _loadUserFromSupabase(currentUser.id);
+          await _restoreLocalProgress();
           _isAuthenticated = true;
         } catch (error) {
           debugPrint('Session restore error: $error');
@@ -68,6 +72,7 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
     await Future.delayed(const Duration(milliseconds: 600));
     _loadDemoData();
+    await _restoreLocalProgress(restoreUser: true);
     _isAuthenticated = true;
     _isLoading = false;
     notifyListeners();
@@ -82,6 +87,7 @@ class AppProvider extends ChangeNotifier {
             .signInWithPassword(email: email, password: password);
         if (res.user != null) {
           await _loadUserFromSupabase(res.user!.id);
+          await _restoreLocalProgress();
           _isAuthenticated = true;
         }
       } else {
@@ -121,6 +127,7 @@ class AppProvider extends ChangeNotifier {
             'total_xp': 0,
           });
           await _loadUserFromSupabase(res.user!.id);
+          await _restoreLocalProgress();
           _isAuthenticated = true;
         }
       } else {
@@ -160,88 +167,19 @@ class AppProvider extends ChangeNotifier {
   void _loadDemoData() {
     _user = const UserModel(
       id: 'demo-user',
-      username: 'Марк',
-      email: 'mark@levelup.app',
-      level: 42,
-      xp: 3250,
-      xpToNext: 5000,
-      rank: 'Грандмастер',
-      streakDays: 12,
-      totalWorkouts: 124,
-      totalXp: 8750,
+      username: 'Player',
+      level: 1,
+      xp: 0,
+      xpToNext: 550,
+      rank: 'Бронза',
+      streakDays: 0,
+      totalWorkouts: 0,
+      totalXp: 0,
       isOnline: true,
     );
 
-    _workouts = [
-      WorkoutModel(
-        id: 'w1',
-        userId: 'demo-user',
-        typeId: 'running',
-        typeName: 'Бег',
-        icon: 'directions_run',
-        durationMinutes: 45,
-        calories: 450,
-        distanceKm: 8.5,
-        difficulty: 'Средне',
-        xpEarned: 120,
-        createdAt: DateTime.now().subtract(const Duration(hours: 5)),
-      ),
-      WorkoutModel(
-        id: 'w2',
-        userId: 'demo-user',
-        typeId: 'strength',
-        typeName: 'Силовые',
-        icon: 'fitness_center',
-        durationMinutes: 60,
-        calories: 380,
-        difficulty: 'Сложно',
-        xpEarned: 150,
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-    ];
-
-    _habits = [
-      HabitModel(
-        id: 'h1',
-        userId: 'demo-user',
-        title: 'Пить 2л воды',
-        isCompletedToday: true,
-        streak: 12,
-        createdAt: DateTime.now().subtract(const Duration(days: 30)),
-      ),
-      HabitModel(
-        id: 'h2',
-        userId: 'demo-user',
-        title: 'Сделать зарядку',
-        isCompletedToday: true,
-        streak: 8,
-        createdAt: DateTime.now().subtract(const Duration(days: 20)),
-      ),
-      HabitModel(
-        id: 'h3',
-        userId: 'demo-user',
-        title: 'Читать 30 мин',
-        isCompletedToday: false,
-        streak: 3,
-        createdAt: DateTime.now().subtract(const Duration(days: 15)),
-      ),
-      HabitModel(
-        id: 'h4',
-        userId: 'demo-user',
-        title: 'Рано лечь спать',
-        isCompletedToday: false,
-        streak: 0,
-        createdAt: DateTime.now().subtract(const Duration(days: 10)),
-      ),
-      HabitModel(
-        id: 'h5',
-        userId: 'demo-user',
-        title: 'Нет сахара',
-        isCompletedToday: true,
-        streak: 5,
-        createdAt: DateTime.now().subtract(const Duration(days: 12)),
-      ),
-    ];
+    _workouts = [];
+    _habits = [];
 
     _friends = [
       const UserModel(id: 'f1', username: 'ShadowRex', level: 38, totalXp: 12540, isOnline: true, rank: 'Грандмастер'),
@@ -342,6 +280,7 @@ class AppProvider extends ChangeNotifier {
     );
     if (calories != null) _todayCalories += calories;
     notifyListeners();
+    await _saveLocalProgress();
   }
 
   String _rankName(int level) {
@@ -354,7 +293,7 @@ class AppProvider extends ChangeNotifier {
     return 'Бронза';
   }
 
-  void toggleHabit(String habitId) {
+  Future<void> toggleHabit(String habitId) async {
     final idx = _habits.indexWhere((h) => h.id == habitId);
     if (idx < 0) return;
     final h = _habits[idx];
@@ -367,6 +306,7 @@ class AppProvider extends ChangeNotifier {
       _user = _user!.copyWith(xp: _user!.xp + 50, totalXp: _user!.totalXp + 50);
     }
     notifyListeners();
+    await _saveLocalProgress();
   }
 
   Future<void> addHabit(String title) async {
@@ -377,5 +317,57 @@ class AppProvider extends ChangeNotifier {
       createdAt: DateTime.now(),
     ));
     notifyListeners();
+    await _saveLocalProgress();
+  }
+
+  Future<void> _restoreLocalProgress({bool restoreUser = false}) async {
+    if (_user == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final userId = _user!.id;
+    if (restoreUser) {
+      final savedUser = prefs.getString('levelup.user.' + userId);
+      if (savedUser != null) {
+        try {
+          _user = UserModel.fromJson(jsonDecode(savedUser) as Map<String, dynamic>);
+        } catch (_) {}
+      }
+    }
+    final savedWorkouts = prefs.getString('levelup.workouts.' + userId);
+    if (savedWorkouts != null) {
+      try {
+        final decoded = jsonDecode(savedWorkouts) as List<dynamic>;
+        _workouts = decoded
+            .whereType<Map<String, dynamic>>()
+            .map(WorkoutModel.fromJson)
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      } catch (_) {}
+    }
+    final savedHabits = prefs.getString('levelup.habits.' + userId);
+    if (savedHabits != null) {
+      try {
+        final decoded = jsonDecode(savedHabits) as List<dynamic>;
+        _habits = decoded
+            .whereType<Map<String, dynamic>>()
+            .map(HabitModel.fromJson)
+            .toList();
+      } catch (_) {}
+    }
+    final today = DateTime.now();
+    _todayCalories = _workouts.where((w) =>
+      w.createdAt.year == today.year &&
+      w.createdAt.month == today.month &&
+      w.createdAt.day == today.day
+    ).fold<int>(0, (sum, w) => sum + (w.calories ?? 0));
+    notifyListeners();
+  }
+
+  Future<void> _saveLocalProgress() async {
+    if (_user == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final userId = _user!.id;
+    await prefs.setString('levelup.user.' + userId, jsonEncode(_user!.toJson()));
+    await prefs.setString('levelup.workouts.' + userId, jsonEncode(_workouts.map((e) => e.toJson()).toList()));
+    await prefs.setString('levelup.habits.' + userId, jsonEncode(_habits.map((e) => e.toJson()).toList()));
   }
 }
