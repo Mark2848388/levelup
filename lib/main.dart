@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
+import 'life/life_store.dart';
 import 'theme/app_theme.dart';
 import 'providers/app_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/finance_screen.dart';
+import 'screens/goals_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,12 +25,19 @@ class LevelUpApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AppProvider()..init(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AppProvider()..init()),
+        ChangeNotifierProvider(create: (_) => LifeStore()..init()),
+      ],
       child: MaterialApp(
         title: 'LevelUp',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
+        routes: {
+          '/finance': (_) => const FinanceScreen(),
+          '/goals': (_) => const GoalsScreen(),
+        },
         home: const _Root(),
       ),
     );
