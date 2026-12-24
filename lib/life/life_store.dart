@@ -24,12 +24,17 @@ class LifeStore extends ChangeNotifier {
   List<MoneyEntry> get moneyEntries => List.unmodifiable(_money);
 
   Future<void> init() async {
+    if (isReady) return;
     _prefs = await SharedPreferences.getInstance();
     _tasks = _decodeList(_prefs!.getString(_tasksKey), LifeTask.fromJson);
     _goals = _decodeList(_prefs!.getString(_goalsKey), LifeGoal.fromJson);
     _money = _decodeList(_prefs!.getString(_moneyKey), MoneyEntry.fromJson);
     isReady = true;
     notifyListeners();
+  }
+
+  Future<void> _ensureReady() async {
+    if (!isReady) await init();
   }
 
   List<T> _decodeList<T>(String? raw, T Function(Map<String, dynamic>) factory) {
@@ -71,6 +76,7 @@ class LifeStore extends ChangeNotifier {
   int completedTasksFor(DateTime date) => tasksFor(date).where((e) => e.isDone).length;
 
   Future<void> addTask({
+    await _ensureReady();
     required String title,
     String notes = '',
     required DateTime scheduledAt,
@@ -98,6 +104,7 @@ class LifeStore extends ChangeNotifier {
   }
 
   Future<void> toggleTask(String id) async {
+    await _ensureReady();
     final index = _tasks.indexWhere((e) => e.id == id);
     if (index < 0) return;
     final task = _tasks[index];
@@ -117,12 +124,14 @@ class LifeStore extends ChangeNotifier {
   }
 
   Future<void> deleteTask(String id) async {
+    await _ensureReady();
     _tasks.removeWhere((e) => e.id == id);
     await NotificationService.cancel(id.hashCode & 0x7fffffff);
     await _saveTasks();
   }
 
   Future<void> addGoal({
+    await _ensureReady();
     required String title,
     required double target,
     String unit = '',
@@ -139,6 +148,7 @@ class LifeStore extends ChangeNotifier {
   }
 
   Future<void> updateGoalProgress(String id, double value) async {
+    await _ensureReady();
     final index = _goals.indexWhere((e) => e.id == id);
     if (index < 0) return;
     _goals[index] = _goals[index].copyWith(current: value.clamp(0, _goals[index].target).toDouble());
@@ -146,11 +156,13 @@ class LifeStore extends ChangeNotifier {
   }
 
   Future<void> deleteGoal(String id) async {
+    await _ensureReady();
     _goals.removeWhere((e) => e.id == id);
     await _saveGoals();
   }
 
   Future<void> addMoneyEntry({
+    await _ensureReady();
     required String title,
     required String category,
     required double amount,
@@ -170,6 +182,7 @@ class LifeStore extends ChangeNotifier {
   }
 
   Future<void> deleteMoneyEntry(String id) async {
+    await _ensureReady();
     _money.removeWhere((e) => e.id == id);
     await _saveMoney();
   }
