@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../models/life_models.dart';
+import '../life/life_models.dart';
 
 class AiPlannerService {
   static final Uri _endpoint = Uri.parse(
