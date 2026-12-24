@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../theme/app_theme.dart';
 import '../providers/app_provider.dart';
 import 'achievements_screen.dart';
-import 'challenges_screen.dart';
-import 'leaderboard_screen.dart';
 import 'notes_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -58,14 +55,7 @@ class SettingsScreen extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 18),
-          if (user.friendCode != null && user.friendCode!.isNotEmpty)
-            _friendCode(context, user.friendCode!)
-          else
-            _infoCard(Icons.people_outline, 'Код друга появится после подключения аккаунта.'),
-          const SizedBox(height: 14),
           Row(children: [
-            Expanded(child: _stat('Тренировки', user.totalWorkouts.toString(), Icons.fitness_center)),
-            const SizedBox(width: 8),
             Expanded(child: _stat('Всего XP', user.totalXp.toString(), Icons.bolt)),
             const SizedBox(width: 8),
             Expanded(child: _stat('Серия', user.streakDays.toString() + ' дн.', Icons.local_fire_department)),
@@ -74,12 +64,6 @@ class SettingsScreen extends StatelessWidget {
           _section('Прогресс'),
           _tile(Icons.emoji_events_outlined, 'Достижения', onTap: () {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const AchievementsScreen()));
-          }),
-          _tile(Icons.leaderboard_outlined, 'Лидерборд', onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-          }),
-          _tile(Icons.sports_kabaddi, 'Челленджи', onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const ChallengesScreen()));
           }),
           _tile(Icons.notes_outlined, 'Заметки', onTap: () {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const NotesScreen()));
@@ -106,7 +90,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           _tile(Icons.lock_outline, 'Конфиденциальность', onTap: () {
             _showInfo(context, 'Конфиденциальность',
-                'Задачи, цели, финансы и локальная история сохраняются на устройстве. При подключённом аккаунте Supabase профиль, тренировки, привычки и список друзей синхронизируются с сервером. Не добавляй в заметки пароли и другие секретные данные.');
+                'Задачи, цели, привычки и локальная история сохраняются на устройстве. При подключённом аккаунте Supabase синхронизируются профиль и личный прогресс. Не добавляй в заметки пароли и другие секретные данные.');
           }),
           _tile(Icons.info_outline, 'О LevelUp', onTap: () {
             _showInfo(context, 'LevelUp', 'LevelUp — приложение для планирования, тренировок, привычек и личного прогресса.');
@@ -129,29 +113,6 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _friendCode(BuildContext context, String code) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [Color(0xFF713BFF), Color(0xFF342064)]),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(children: [
-      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Твой код друга', style: TextStyle(color: Colors.white70, fontSize: 12)),
-        SizedBox(height: 4),
-        Text('Поделись им, чтобы добавить друзей', style: TextStyle(fontSize: 11)),
-      ])),
-      SelectableText(code, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: 1.2)),
-      IconButton(
-        onPressed: () {
-          Clipboard.setData(ClipboardData(text: code));
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Код скопирован.')));
-        },
-        icon: const Icon(Icons.copy, color: Colors.white),
-      ),
-    ]),
-  );
 
   Widget _infoCard(IconData icon, String text) => Container(
     padding: const EdgeInsets.all(14),
