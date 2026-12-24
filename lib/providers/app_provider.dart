@@ -47,10 +47,18 @@ class AppProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     await SupabaseService.init();
-    // Simulate loading
-    await Future.delayed(const Duration(milliseconds: 1200));
-    // Start unauthenticated so login screen shows
-    _isAuthenticated = false;
+    if (SupabaseService.isReady) {
+      final currentUser = SupabaseService.client!.auth.currentUser;
+      if (currentUser != null) {
+        try {
+          await _loadUserFromSupabase(currentUser.id);
+          _isAuthenticated = true;
+        } catch (error) {
+          debugPrint('Session restore error: $error');
+          _isAuthenticated = false;
+        }
+      }
+    }
     _isLoading = false;
     notifyListeners();
   }
@@ -104,14 +112,12 @@ class AppProvider extends ChangeNotifier {
           // Create profile
           await SupabaseService.client!.from('profiles').upsert({
             'id': res.user!.id,
-            'username': username,
-            'email': email,
+            'display_name': username,
             'level': 1,
             'xp': 0,
-            'xp_to_next': 500,
-            'rank': 'Бронза',
-            'streak_days': 0,
-            'total_workouts': 0,
+            'rank': 'bronze',
+            'current_streak': 0,
+            'best_streak': 0,
             'total_xp': 0,
           });
           await _loadUserFromSupabase(res.user!.id);
