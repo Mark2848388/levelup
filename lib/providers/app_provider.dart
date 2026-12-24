@@ -290,8 +290,14 @@ class AppProvider extends ChangeNotifier {
     int? calories,
     double? distanceKm,
     required String difficulty,
+    List<WorkoutExercise> exercises = const [],
+    String? notes,
   }) async {
-    final xp = type.baseXp + (difficulty == 'Сложно' ? 30 : difficulty == 'Легко' ? -20 : 0);
+    if (_user == null) return;
+    final setCount = exercises.fold<int>(0, (sum, exercise) => sum + exercise.sets.length);
+    final difficultyBonus = difficulty == 'Сложно' ? 20 : difficulty == 'Легко' ? -10 : 0;
+    final earned = type.baseXp + (durationMinutes ~/ 10) * 8 + (setCount * 4).clamp(0, 40) + difficultyBonus;
+    final xp = earned.clamp(20, 400).toInt();
     final workout = WorkoutModel(
       id: _uuid.v4(),
       userId: _user!.id,
@@ -304,21 +310,22 @@ class AppProvider extends ChangeNotifier {
       difficulty: difficulty,
       xpEarned: xp,
       createdAt: DateTime.now(),
+      notes: notes,
+      exercises: exercises,
     );
     _workouts.insert(0, workout);
 
-    // Update user XP
     final newXp = _user!.xp + xp;
     final newTotal = _user!.totalXp + xp;
-    int newLevel = _user!.level;
-    int xpToNext = _user!.xpToNext;
-    int remaining = newXp;
+    var newLevel = _user!.level;
+    var xpToNext = _user!.xpToNext;
+    var remaining = newXp;
     while (remaining >= xpToNext) {
       remaining -= xpToNext;
       newLevel++;
-      xpToNext = (500 + newLevel * 50);
+      xpToNext = 500 + newLevel * 50;
     }
-    final rank = Ranks.fromLevel(newLevel).displayName;
+    final rank = _rankName(newLevel);
     _user = _user!.copyWith(
       xp: remaining,
       xpToNext: xpToNext,
@@ -327,10 +334,18 @@ class AppProvider extends ChangeNotifier {
       totalWorkouts: _user!.totalWorkouts + 1,
       rank: rank,
     );
-    if (calories != null) {
-      _todayCalories += calories;
-    }
+    if (calories != null) _todayCalories += calories;
     notifyListeners();
+  }
+
+  String _rankName(int level) {
+    if (level >= 80) return 'Грандмастер';
+    if (level >= 60) return 'Мастер';
+    if (level >= 45) return 'Алмаз';
+    if (level >= 30) return 'Платина';
+    if (level >= 18) return 'Золото';
+    if (level >= 8) return 'Серебро';
+    return 'Бронза';
   }
 
   void toggleHabit(String habitId) {
