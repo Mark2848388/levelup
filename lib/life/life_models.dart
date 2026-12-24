@@ -69,7 +69,7 @@ class LifeGoal {
     current: current ?? this.current, deadline: deadline,
   );
 
-  double get progress => target <= 0 ? 0 : (current / target).clamp(0.0, 1.0);
+  double get progress => target <= 0 ? 0 : (current / target).clamp(0.0, 1.0).toDouble();
 
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'unit': unit, 'target': target,
