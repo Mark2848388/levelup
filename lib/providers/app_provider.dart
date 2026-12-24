@@ -155,13 +155,91 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> _loadUserFromSupabase(String userId) async {
-    final data = await SupabaseService.client!
-        .from('profiles')
+    final db = SupabaseService.client!;
+    final profile = await db.from('profiles').select().eq('id', userId).single();
+    _user = UserModel.fromJson(profile);
+
+    try {
+      await db.from('profiles').update({
+        'last_active_at': DateTime.now().toIso8601String(),
+      }).eq('id', userId);
+    } catch (error) {
+      debugPrint('Presence update skipped: $error');
+    }
+
+    final workoutRows = await db
+        .from('workouts')
+        .select('*, workout_exercises(*, workout_sets(*))')
+        .eq('user_id', userId)
+        .order('performed_at', ascending: false)
+        .limit(200);
+    _workouts = workoutRows.map((raw) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final title = row['title'] as String? ?? 'Тренировка';
+      WorkoutType? type;
+      try {
+        type = WorkoutCatalog.types.firstWhere((item) => item.name == title);
+      } catch (_) {}
+      final exerciseRows = (row['workout_exercises'] as List<dynamic>?) ?? const [];
+      final exercises = exerciseRows.map((rawExercise) {
+        final exercise = Map<String, dynamic>.from(rawExercise as Map);
+        final setRows = (exercise['workout_sets'] as List<dynamic>?) ?? const [];
+        final sets = setRows.map((rawSet) {
+          return WorkoutSet.fromJson(Map<String, dynamic>.from(rawSet as Map));
+        }).toList();
+        return WorkoutExercise(
+          name: exercise['name'] as String? ?? 'Упражнение',
+          muscleGroup: exercise['muscle_group'] as String? ?? 'Общее',
+          notes: exercise['notes'] as String?,
+          sets: sets,
+        );
+      }).toList();
+      return WorkoutModel(
+        id: row['id'] as String,
+        userId: userId,
+        typeId: type?.id ?? 'strength',
+        typeName: title,
+        icon: type?.icon ?? 'fitness_center',
+        durationMinutes: (row['duration_minutes'] as num?)?.toInt() ?? 0,
+        xpEarned: (row['xp_earned'] as num?)?.toInt() ?? 0,
+        createdAt: DateTime.tryParse(row['performed_at']?.toString() ?? '') ?? DateTime.now(),
+        notes: row['notes'] as String?,
+        exercises: exercises,
+      );
+    }).toList();
+
+    final habitRows = await db
+        .from('habits')
         .select()
-        .eq('id', userId)
-        .single();
-    _user = UserModel.fromJson(data);
-    // Load other data...
+        .eq('user_id', userId)
+        .eq('is_active', true);
+    final today = DateTime.now();
+    _habits = habitRows.map((raw) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final dates = ((row['completed_dates'] as List<dynamic>?) ?? const [])
+          .map((value) => DateTime.tryParse(value.toString()) ?? DateTime.now())
+          .toList();
+      final completedToday = dates.any((date) =>
+          date.year == today.year && date.month == today.month && date.day == today.day);
+      return HabitModel(
+        id: row['id'] as String,
+        userId: userId,
+        title: row['title'] as String? ?? 'Привычка',
+        icon: row['icon'] as String?,
+        isCompletedToday: completedToday,
+        streak: (row['current_streak'] as num?)?.toInt() ?? 0,
+        createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ?? DateTime.now(),
+        completedDates: dates,
+      );
+    }).toList();
+
+    _user = _user!.copyWith(totalWorkouts: _workouts.length);
+    final now = DateTime.now();
+    _todayCalories = _workouts.where((workout) =>
+      workout.createdAt.year == now.year &&
+      workout.createdAt.month == now.month &&
+      workout.createdAt.day == now.day
+    ).fold<int>(0, (sum, workout) => sum + (workout.calories ?? 0));
   }
 
   void _loadDemoData() {
