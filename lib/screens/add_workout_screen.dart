@@ -35,8 +35,14 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
   int get _duration => _hours * 60 + _minutes;
   int get _setCount => _exercises.fold<int>(0, (sum, e) => sum + e.sets.length);
   int get _xpPreview {
-    final bonus = _difficulty == 'Сложно' ? 20 : _difficulty == 'Легко' ? -10 : 0;
-    return (widget.type.baseXp + (_duration ~/ 10) * 8 + (_setCount * 4).clamp(0, 40) + bonus).clamp(20, 400).toInt();
+    final volume = _exercises.fold<double>(
+      0,
+      (sum, exercise) => sum + exercise.sets.fold<double>(
+        0,
+        (sub, set) => sub + set.weight * set.reps,
+      ),
+    );
+    return _duration * 2 + _setCount * 5 + (volume / 100).round();
   }
 
   @override
@@ -117,11 +123,12 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                 controller: reps,
                 keyboardType: TextInputType.number,
                 onChanged: (_) => setDialogState(() {}),
-                decoration: const InputDecoration(labelText: 'Повторения'),
+                decoration: const InputDecoration(labelText: 'Повторения (1–100)'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: weight,
+                onChanged: (_) => setDialogState(() {}),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(labelText: 'Вес (кг) — 0, если без веса'),
               ),
@@ -142,8 +149,9 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Отмена')),
             FilledButton(
-              onPressed: (int.tryParse(reps.text) ?? 0) <= 0 ||
-                      (double.tryParse(weight.text.replaceAll(',', '.')) ?? -1) < 0
+              onPressed: (int.tryParse(reps.text) ?? 0) <= 0 || (int.tryParse(reps.text) ?? 0) > 100 ||
+                      (double.tryParse(weight.text.replaceAll(',', '.')) ?? -1) < 0 ||
+                      (double.tryParse(weight.text.replaceAll(',', '.')) ?? 501) > 500
                   ? null
                   : () => Navigator.pop(dialogContext, true),
               child: const Text('Сохранить подход'),
@@ -154,6 +162,12 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     );
 
     if (saved == true && mounted) {
+      if (_exercises[exerciseIndex].sets.length >= 30 || _setCount >= 100) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Достигнут лимит подходов.')));
+        reps.dispose();
+        weight.dispose();
+        return;
+      }
       final set = WorkoutSet(
         reps: int.parse(reps.text),
         weight: double.parse(weight.text.replaceAll(',', '.')),
@@ -226,6 +240,10 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
 
   Future<void> _save() async {
     if (_saving || _duration <= 0) return;
+    if (_duration > 360) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Максимальная длительность — 6 часов.')));
+      return;
+    }
     setState(() => _saving = true);
     try {
       final calories = int.tryParse(_caloriesCtrl.text.trim());
@@ -242,11 +260,17 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('+$_xpPreview XP за ${widget.type.name}!'),
+          content: Text('+' + _xpPreview.toString() + ' XP за ' + widget.type.name + '!'),
           backgroundColor: AppColors.primary,
         ),
       );
       Navigator.of(context).pop();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -281,7 +305,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
               value: _hours.toString().padLeft(2, '0'),
               label: 'ч',
               onMinus: () => setState(() => _hours = (_hours - 1).clamp(0, 9)),
-              onPlus: () => setState(() => _hours = (_hours + 1).clamp(0, 9)),
+              onPlus: () => setState(() => _hours = (_hours + 1).clamp(0, 6)),
             )),
             const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text(':', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold))),
             Expanded(child: _numberBox(
