@@ -491,10 +491,14 @@ class AppProvider extends ChangeNotifier {
     if (savedWorkouts != null) {
       try {
         final decoded = jsonDecode(savedWorkouts) as List<dynamic>;
-        _workouts = decoded
-            .whereType<Map<String, dynamic>>()
-            .map(WorkoutModel.fromJson)
-            .toList()
+        final merged = <String, WorkoutModel>{
+          for (final workout in _workouts) workout.id: workout,
+        };
+        for (final rawWorkout in decoded.whereType<Map<String, dynamic>>()) {
+          final workout = WorkoutModel.fromJson(rawWorkout);
+          merged[workout.id] = workout;
+        }
+        _workouts = merged.values.toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       } catch (_) {}
     }
@@ -502,10 +506,14 @@ class AppProvider extends ChangeNotifier {
     if (savedHabits != null) {
       try {
         final decoded = jsonDecode(savedHabits) as List<dynamic>;
-        _habits = decoded
-            .whereType<Map<String, dynamic>>()
-            .map(HabitModel.fromJson)
-            .toList();
+        final merged = <String, HabitModel>{
+          for (final habit in _habits) habit.id: habit,
+        };
+        for (final rawHabit in decoded.whereType<Map<String, dynamic>>()) {
+          final habit = HabitModel.fromJson(rawHabit);
+          merged[habit.id] = habit;
+        }
+        _habits = merged.values.toList();
       } catch (_) {}
     }
     final today = DateTime.now();
@@ -514,6 +522,9 @@ class AppProvider extends ChangeNotifier {
       w.createdAt.month == today.month &&
       w.createdAt.day == today.day
     ).fold<int>(0, (sum, w) => sum + (w.calories ?? 0));
+    if (_user != null && _user!.totalWorkouts < _workouts.length) {
+      _user = _user!.copyWith(totalWorkouts: _workouts.length);
+    }
     notifyListeners();
   }
 
