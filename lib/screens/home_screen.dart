@@ -1,290 +1,318 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../theme/app_theme.dart';
-import '../providers/app_provider.dart';
-import '../widgets/stat_card.dart';
-import '../widgets/xp_bar.dart';
-import '../widgets/gradient_button.dart';
-import 'workouts_screen.dart';
-import 'habits_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+import '../life/life_store.dart';
+import '../models/life_models.dart';
+import '../providers/app_provider.dart';
+import '../services/ai_planner_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/xp_bar.dart';
+import 'habits_screen.dart';
+import 'workouts_screen.dart';
+
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _reviewLoading = false;
+
+  Future<void> _showEveningReview(
+    BuildContext context,
+    AppProvider app,
+    LifeStore life,
+  ) async {
+    setState(() => _reviewLoading = true);
+    try {
+      final now = DateTime.now();
+      final tasks = life.tasksFor(now);
+      final workoutsToday = app.workouts.where((w) =>
+        w.createdAt.year == now.year &&
+        w.createdAt.month == now.month &&
+        w.createdAt.day == now.day
+      ).length;
+      final answer = await AiPlannerService().eveningReview(
+        day: now,
+        tasks: tasks,
+        completedHabits: app.completedHabitsToday,
+        totalHabits: app.habits.length,
+        workouts: workoutsToday,
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Итоги дня'),
+          content: SingleChildScrollView(child: SelectableText(answer)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Закрыть')),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _reviewLoading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AppProvider>();
-    final user = provider.user!;
-    final rankColor = const Color(0xFFFF6B00);
+    final app = context.watch<AppProvider>();
+    final life = context.watch<LifeStore>();
+    final user = app.user;
+    if (user == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    final today = DateTime.now();
+    final tasks = life.tasksFor(today);
+    final done = tasks.where((e) => e.isDone).length;
+    final workoutsToday = app.workouts.where((w) =>
+      w.createdAt.year == today.year &&
+      w.createdAt.month == today.month &&
+      w.createdAt.day == today.day
+    ).length;
 
     return Scaffold(
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppColors.primary.withOpacity(0.3),
-                      child: Text(
-                        user.username.isNotEmpty ? user.username[0].toUpperCase() : '?',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user.username,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'Уровень ${user.level}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () {},
-                      icon: const Icon(Icons.settings_outlined),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: XpBar(current: user.xp, max: user.xpToNext),
-              ),
-            ),
-            // Rank card
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        rankColor.withOpacity(0.25),
-                        AppColors.surfaceLight,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: rankColor.withOpacity(0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: rankColor.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Center(
-                          child: Text('👑', style: TextStyle(fontSize: 28)),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.rank,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: rankColor,
-                              ),
-                            ),
-                            const Text(
-                              'Легенда тренировок',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.info_outline, color: AppColors.textMuted, size: 20),
-                    ],
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 23,
+                  backgroundColor: AppColors.primary.withOpacity(.22),
+                  child: Text(
+                    user.username.isEmpty ? 'L' : user.username[0].toUpperCase(),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
                   ),
                 ),
-              ),
-            ),
-            // Stats row
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: StatCard(
-                        icon: Icons.local_fire_department,
-                        value: '${user.streakDays}',
-                        label: 'дней\nстрик',
-                        iconColor: AppColors.streak,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: StatCard(
-                        icon: Icons.fitness_center,
-                        value: '${user.totalWorkouts}',
-                        label: 'тренировок',
-                        iconColor: AppColors.primaryLight,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: StatCard(
-                        icon: Icons.star,
-                        value: '${user.totalXp}',
-                        label: 'XP',
-                        iconColor: AppColors.xp,
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_greeting(), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                    Text(user.username, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  ]),
                 ),
-              ),
-            ),
-            // Start workout button
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: GradientButton(
-                  text: 'Начать тренировку',
-                  icon: Icons.play_arrow_rounded,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const WorkoutsScreen()),
-                    );
-                  },
+                IconButton(
+                  onPressed: () => Navigator.pushNamed(context, '/finance'),
+                  icon: const Icon(Icons.account_balance_wallet_outlined),
+                  tooltip: 'Финансы',
                 ),
-              ),
+              ],
             ),
-            // Today section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Сегодня',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF7844FF), Color(0xFF39216F)],
                 ),
+                borderRadius: BorderRadius.circular(22),
               ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const Icon(Icons.military_tech, color: Color(0xFFFFD166), size: 25),
+                  const SizedBox(width: 8),
+                  Text(user.rank.toUpperCase(), style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                  const Spacer(),
+                  Text('LEVEL ${user.level}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+                ]),
+                const SizedBox(height: 16),
+                Text('${user.totalXp} XP', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text('Ещё ${(user.xpToNext - user.xp).clamp(0, user.xpToNext)} XP до следующего уровня', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                const SizedBox(height: 12),
+                XpBar(current: user.xp, max: user.xpToNext),
+              ]),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  children: [
-                    _todayTile(
-                      context,
-                      icon: Icons.check_circle_outline,
-                      title: 'Привычки',
-                      trailing: '${provider.completedHabitsToday} / ${provider.habits.length}',
-                      color: AppColors.success,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const HabitsScreen()),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    _todayTile(
-                      context,
-                      icon: Icons.local_fire_department,
-                      title: 'Калории',
-                      trailing: '${provider.todayCalories} / ${provider.calorieGoal} ккал',
-                      color: AppColors.streak,
-                      onTap: () {},
-                    ),
-                  ],
-                ),
-              ),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: _statCard(Icons.local_fire_department, '${user.streakDays}', 'дней подряд', AppColors.streak)),
+              const SizedBox(width: 9),
+              Expanded(child: _statCard(Icons.fitness_center, '${user.totalWorkouts}', 'тренировок', AppColors.primaryLight)),
+              const SizedBox(width: 9),
+              Expanded(child: _statCard(Icons.check_circle_outline, '$done/${tasks.length}', 'задач сегодня', AppColors.success)),
+            ]),
+            const SizedBox(height: 22),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const Text('Быстрый доступ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(DateFormat('dd.MM').format(today), style: const TextStyle(color: AppColors.textMuted)),
+            ]),
+            const SizedBox(height: 10),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 9,
+              crossAxisSpacing: 9,
+              childAspectRatio: 2.45,
+              children: [
+                _action(context, Icons.calendar_month, 'План дня', () => Navigator.pushNamed(context, '/planner'), AppColors.primaryLight),
+                _action(context, Icons.fitness_center, 'Тренировка', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutsScreen())), AppColors.streak),
+                _action(context, Icons.flag_outlined, 'Мои цели', () => Navigator.pushNamed(context, '/goals'), AppColors.xp),
+                _action(context, Icons.account_balance_wallet_outlined, 'Финансы', () => Navigator.pushNamed(context, '/finance'), AppColors.success),
+              ],
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+            const SizedBox(height: 22),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const Text('Задачи на сегодня', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              TextButton(onPressed: () => Navigator.pushNamed(context, '/planner'), child: const Text('Все задачи')),
+            ]),
+            if (tasks.isEmpty)
+              _emptyCard(Icons.event_note, 'План пока пуст', 'Добавь задачи, чтобы собрать свой день.')
+            else
+              ...tasks.take(3).map((task) => _taskRow(context, task)),
+            const SizedBox(height: 20),
+            _summaryCard(
+              title: 'Привычки',
+              subtitle: '${app.completedHabitsToday} из ${app.habits.length} выполнено сегодня',
+              icon: Icons.bolt,
+              color: AppColors.success,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HabitsScreen())),
+            ),
+            const SizedBox(height: 10),
+            _summaryCard(
+              title: 'Спортивный режим',
+              subtitle: workoutsToday == 0 ? 'Сегодня тренировок пока нет' : 'Сегодня тренировок: $workoutsToday',
+              icon: Icons.sports_gymnastics,
+              color: AppColors.streak,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkoutsScreen())),
+            ),
+            const SizedBox(height: 10),
+            _summaryCard(
+              title: 'Финансы за месяц',
+              subtitle: 'Расходы: ${life.currentMonthExpenses.toStringAsFixed(2)} € · Доходы: ${life.currentMonthIncome.toStringAsFixed(2)} €',
+              icon: Icons.account_balance_wallet,
+              color: AppColors.success,
+              onTap: () => Navigator.pushNamed(context, '/finance'),
+            ),
+            const SizedBox(height: 10),
+            _summaryCard(
+              title: 'Личные цели',
+              subtitle: life.goals.isEmpty ? 'Добавь первую цель' : 'Активных целей: ${life.goals.length}',
+              icon: Icons.flag,
+              color: AppColors.xp,
+              onTap: () => Navigator.pushNamed(context, '/goals'),
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: _reviewLoading ? null : () => _showEveningReview(context, app, life),
+              icon: _reviewLoading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.auto_awesome),
+              label: const Text('Подвести итоги дня с ИИ'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _todayTile(
-    BuildContext context, {
-    required IconData icon,
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Доброе утро';
+    if (hour < 18) return 'Хорошего дня';
+    return 'Добрый вечер';
+  }
+
+  Widget _statCard(IconData icon, String value, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+      child: Column(children: [
+        Icon(icon, color: color, size: 19),
+        const SizedBox(height: 7),
+        Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+      ]),
+    );
+  }
+
+  Widget _action(BuildContext context, IconData icon, String title, VoidCallback onTap, Color color) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(15),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: AppColors.border)),
+        child: Row(children: [
+          Icon(icon, color: color, size: 19),
+          const SizedBox(width: 8),
+          Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _taskRow(BuildContext context, LifeTask task) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border)),
+      child: ListTile(
+        dense: true,
+        leading: Checkbox(
+          value: task.isDone,
+          onChanged: (_) => context.read<LifeStore>().toggleTask(task.id),
+          activeColor: AppColors.success,
+        ),
+        title: Text(task.title, style: TextStyle(fontWeight: FontWeight.w600, decoration: task.isDone ? TextDecoration.lineThrough : null, color: task.isDone ? AppColors.textMuted : AppColors.textPrimary)),
+        trailing: Text(DateFormat('HH:mm').format(task.scheduledAt), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+      ),
+    );
+  }
+
+  Widget _emptyCard(IconData icon, String title, String subtitle) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+      child: Row(children: [
+        Icon(icon, color: AppColors.textMuted, size: 28),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        ])),
+      ]),
+    );
+  }
+
+  Widget _summaryCard({
     required String title,
-    required String trailing,
+    required String subtitle,
+    required IconData icon,
     required Color color,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: AppColors.surfaceLight,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              Text(
-                trailing,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
-            ],
-          ),
-        ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+        child: Row(children: [
+          CircleAvatar(backgroundColor: color.withOpacity(.14), child: Icon(icon, color: color)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 3),
+            Text(subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+          ])),
+          const Icon(Icons.chevron_right, color: AppColors.textMuted),
+        ]),
       ),
     );
   }
