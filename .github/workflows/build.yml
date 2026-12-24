@@ -2,13 +2,17 @@ name: Build LevelUp
 
 on:
   push:
-    branches: ['**']
+    branches: [main, v2-life-platform]
   pull_request:
     branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: levelup-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-android:
