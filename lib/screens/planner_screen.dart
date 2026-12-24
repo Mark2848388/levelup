@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../life/life_store.dart';
-import '../models/life_models.dart';
+import '../life/life_models.dart';
 import '../services/ai_planner_service.dart';
 import '../theme/app_theme.dart';
 
@@ -38,7 +38,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: title, autofocus: true, decoration: const InputDecoration(labelText: 'Что нужно сделать?')),
+                TextField(controller: title, autofocus: true, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Что нужно сделать?')),
                 const SizedBox(height: 12),
                 TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Заметка (необязательно)')),
                 const SizedBox(height: 12),
@@ -145,7 +145,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final store = context.watch<LifeStore>();
     final tasks = store.tasksFor(_selectedDay);
     final completed = tasks.where((e) => e.isDone).length;
-    final weekStart = DateTime.now().subtract(Duration(days: DateTime.now().weekday - 1));
+    final weekStart = _selectedDay.subtract(Duration(days: _selectedDay.weekday - 1));
 
     return Scaffold(
       appBar: AppBar(
@@ -163,7 +163,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 100),
         children: [
-          Text(DateFormat('MMMM yyyy').format(_selectedDay), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+          Row(children: [
+            IconButton(onPressed: () => setState(() => _selectedDay = _selectedDay.subtract(const Duration(days: 7))), icon: const Icon(Icons.chevron_left)),
+            Expanded(child: Text(DateFormat('MMMM yyyy').format(_selectedDay), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800))),
+            IconButton(onPressed: () => setState(() => _selectedDay = _selectedDay.add(const Duration(days: 7))), icon: const Icon(Icons.chevron_right)),
+          ]),
           const SizedBox(height: 14),
           SizedBox(
             height: 78,
