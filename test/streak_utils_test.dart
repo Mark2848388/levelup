@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:levelup_app/utils/streak_utils.dart';
+import 'package:levelup/utils/streak_utils.dart';
 
 void main() {
   group('StreakUtils', () {
