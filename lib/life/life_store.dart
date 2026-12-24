@@ -76,13 +76,13 @@ class LifeStore extends ChangeNotifier {
   int completedTasksFor(DateTime date) => tasksFor(date).where((e) => e.isDone).length;
 
   Future<void> addTask({
-    await _ensureReady();
     required String title,
     String notes = '',
     required DateTime scheduledAt,
     DateTime? reminderAt,
     int priority = 1,
   }) async {
+    await _ensureReady();
     final task = LifeTask(
       id: _uuid.v4(),
       title: title.trim(),
@@ -131,12 +131,12 @@ class LifeStore extends ChangeNotifier {
   }
 
   Future<void> addGoal({
-    await _ensureReady();
     required String title,
     required double target,
     String unit = '',
     DateTime? deadline,
   }) async {
+    await _ensureReady();
     _goals.add(LifeGoal(
       id: _uuid.v4(),
       title: title.trim(),
@@ -162,7 +162,6 @@ class LifeStore extends ChangeNotifier {
   }
 
   Future<void> addMoneyEntry({
-    await _ensureReady();
     required String title,
     required String category,
     required double amount,
